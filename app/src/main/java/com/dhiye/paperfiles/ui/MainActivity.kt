@@ -19,6 +19,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.os.storage.StorageManager
 import android.provider.Settings
+import android.text.format.Formatter
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
@@ -30,6 +31,7 @@ import android.widget.Toast
 import android.window.OnBackInvokedDispatcher
 import com.dhiye.paperfiles.R
 import com.dhiye.paperfiles.eink.Eink
+import com.dhiye.paperfiles.fs.Archives
 import com.dhiye.paperfiles.fs.FileItem
 import com.dhiye.paperfiles.fs.FileOps
 import com.dhiye.paperfiles.fs.FileShareProvider
@@ -39,6 +41,9 @@ import com.dhiye.paperfiles.fs.Sorting
 import com.dhiye.paperfiles.util.Locales
 import com.dhiye.paperfiles.util.Prefs
 import java.io.File
+import java.nio.file.Files
+import java.text.DateFormat
+import java.util.Date
 import java.util.concurrent.Executors
 
 /** The only screen: top bar, paged file list, action bar, pager bar, and every dialog. */
@@ -63,6 +68,7 @@ class MainActivity : Activity(), PagedListView.Listener {
     private lateinit var actDelete: View
     private lateinit var actPaste: View
     private lateinit var actCancel: View
+    private lateinit var actMore: View
 
     /** All file system work runs here, one job at a time; results come back through [main]. */
     private val io = Executors.newSingleThreadExecutor()
@@ -140,6 +146,7 @@ class MainActivity : Activity(), PagedListView.Listener {
         actDelete = findViewById(R.id.act_delete)
         actPaste = findViewById(R.id.act_paste)
         actCancel = findViewById(R.id.act_cancel)
+        actMore = findViewById(R.id.act_more)
 
         // ellipsize="start" (keep the end of a long path visible) needs single-line mode.
         titleView.setSingleLine(true)
@@ -156,6 +163,7 @@ class MainActivity : Activity(), PagedListView.Listener {
         actDelete.setOnClickListener { confirmDelete() }
         actPaste.setOnClickListener { paste() }
         actCancel.setOnClickListener { clipboard = emptyList(); syncUi() }
+        actMore.setOnClickListener { showSelectionMenu() }
     }
 
     override fun onResume() {
@@ -386,13 +394,16 @@ class MainActivity : Activity(), PagedListView.Listener {
         }
     }
 
-    private fun openFile(item: FileItem) {
-        val intent = Intent(Intent.ACTION_VIEW)
+    /** Hands [item] to another app; [chooser] always asks which one, even if a default is set. */
+    private fun openFile(item: FileItem, chooser: Boolean = false) {
+        val view = Intent(Intent.ACTION_VIEW)
             .setDataAndType(FileShareProvider.uriFor(this, item.file), FileTypes.mimeFor(item.ext))
             .addFlags(
                 Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
                     Intent.FLAG_ACTIVITY_NEW_TASK
             )
+        // createChooser carries the URI grant over to whichever app is picked.
+        val intent = if (chooser) Intent.createChooser(view, getString(R.string.open_with)) else view
         try {
             startActivity(intent)
         } catch (e: ActivityNotFoundException) {
@@ -460,6 +471,7 @@ class MainActivity : Activity(), PagedListView.Listener {
         showIf(selecting, actCopy, actCut, actDelete)
         showIf(selecting && count == 1, actRename)
         showIf(pasting, actPaste, actCancel)
+        showIf(selecting && count > 0, actMore)
     }
 
     private fun showIf(shown: Boolean, vararg views: View) =
@@ -499,32 +511,45 @@ class MainActivity : Activity(), PagedListView.Listener {
             .show()
     }
 
-    /**
-     * Runs [op] on every file in the background behind a progress dialog, then reloads.
-     * The message is updated at most every [PROGRESS_MS], since each update is an e-ink refresh.
-     */
+    /** Runs [op] on every file behind a progress dialog ("Copying 3 of 10…"), then reloads. */
     private fun runBatch(progressRes: Int, files: List<File>, op: (File) -> Boolean) {
-        val total = files.size
-        val dialog = AlertDialog.Builder(this)
-            .setMessage(getString(progressRes, 1, total))
-            .setCancelable(false)
-            .show()
-        io.execute {
+        val message = { done: Int, total: Int -> getString(progressRes, done, total) }
+        runJob(message(1, files.size), message) { report ->
             var failed = 0
-            var lastUpdate = SystemClock.uptimeMillis()
             for ((i, file) in files.withIndex()) {
+                report(i + 1, files.size)
+                if (!runCatching { op(file) }.getOrDefault(false)) failed++
+            }
+            if (failed > 0) quantity(R.plurals.operation_failed, failed) else null
+        }
+    }
+
+    /**
+     * Runs [job] in the background behind a non-cancelable progress dialog, then clears the
+     * selection, reloads and toasts the message [job] returns, if any. [job] may report progress
+     * as often as it likes from the worker thread; the dialog text, built by [message], changes
+     * at most every [PROGRESS_MS], since each update is an e-ink refresh.
+     */
+    private fun runJob(
+        first: String,
+        message: (done: Int, total: Int) -> String,
+        job: (report: (done: Int, total: Int) -> Unit) -> String?,
+    ) {
+        val dialog = AlertDialog.Builder(this).setMessage(first).setCancelable(false).show()
+        var lastUpdate = SystemClock.uptimeMillis() // only touched on the worker thread from here on
+        io.execute {
+            val result = job { done, total ->
                 val now = SystemClock.uptimeMillis()
                 if (now - lastUpdate >= PROGRESS_MS) {
                     lastUpdate = now
-                    val message = getString(progressRes, i + 1, total)
-                    onMain { dialog.setMessage(message) }
+                    val text = message(done, total)
+                    onMain { dialog.setMessage(text) }
                 }
-                if (!runCatching { op(file) }.getOrDefault(false)) failed++
             }
-            val failures = failed
             onMain {
                 dialog.dismiss()
-                if (failures > 0) toast(quantity(R.plurals.operation_failed, failures))
+                clearSelection()
+                result?.let { toast(it) }
                 reload()
             }
         }
@@ -563,6 +588,123 @@ class MainActivity : Activity(), PagedListView.Listener {
                 }
             }
         }
+    }
+
+    // ---- Archives and details ----
+
+    /** The action bar's "more" button: actions that depend on what is selected. */
+    private fun showSelectionMenu() {
+        val chosen = items.filter { it.file in selected }
+        val single = chosen.singleOrNull()
+        val entries = mutableListOf<Pair<CharSequence, () -> Unit>>()
+        if (single != null && !single.isDir) {
+            entries += getString(R.string.open_with) to { openFile(single, chooser = true); exitSelection() }
+            if (Archives.canExtract(single.name)) {
+                val base = Archives.baseName(single.name)
+                entries += getString(R.string.action_extract_here) to { extract(single.file, null) }
+                entries += getString(R.string.action_extract_to, base) to { extract(single.file, base) }
+            }
+        }
+        if (chosen.isNotEmpty()) entries += getString(R.string.action_compress) to { compress(chosen) }
+        if (single != null) entries += getString(R.string.action_details) to { showDetails(single) }
+        if (entries.isNotEmpty()) menu(null, entries)
+    }
+
+    /** Extracts into the current folder, or into a new sub-folder named [folder] (made unique). */
+    private fun extract(archive: File, folder: String?) {
+        val dir = currentDir
+        val message = { done: Int, total: Int ->
+            if (total > 0) getString(R.string.progress_extracting, done, total)
+            else quantity(R.plurals.progress_extracting_files, done)
+        }
+        runJob(getString(R.string.progress_working), message) { report ->
+            val dest = if (folder == null) dir else FileOps.uniqueTarget(dir, folder) // created by extract()
+            val failed = Archives.extract(archive, dest) { done, total -> report(done, total) }
+            if (failed < 0 && dest != dir) dest.delete() // only removes the folder if still empty
+            when {
+                failed < 0 -> getString(R.string.error_bad_archive)
+                failed > 0 -> quantity(R.plurals.operation_failed, failed)
+                else -> null
+            }
+        }
+    }
+
+    private fun compress(chosen: List<FileItem>) {
+        val single = chosen.singleOrNull()
+        val dir = currentDir
+        val initial = when {
+            single == null -> if (dir.path == currentRoot.dir.path) currentRoot.label else dir.name
+            single.isDir || single.name.lastIndexOf('.') <= 0 -> single.name
+            else -> single.name.substringBeforeLast('.')
+        }
+        promptName(R.string.zip_name, initial, initial.length) { typed ->
+            val base = if (typed.endsWith(".zip", ignoreCase = true)) typed.dropLast(4).trimEnd() else typed
+            if (!FileOps.isValidName(base)) return@promptName toast(getString(R.string.error_invalid_name))
+            val target = File(dir, "$base.zip")
+            val sources = chosen.map { it.file }
+            io.execute {
+                val exists = target.exists()
+                onMain {
+                    if (exists) return@onMain toast(getString(R.string.error_name_exists))
+                    val message = { done: Int, total: Int -> getString(R.string.progress_compressing, done, total) }
+                    runJob(getString(R.string.progress_working), message) { report ->
+                        val ok = Archives.zip(sources, target) { done, total -> report(done, total) }
+                        if (ok) null else getString(R.string.error_zip_failed)
+                    }
+                }
+            }
+        }
+    }
+
+    /** Name, path, type, size and date. A folder's size is filled in later, in one update. */
+    private fun showDetails(item: FileItem) {
+        val file = item.file
+        val locale = resources.configuration.locales[0]
+        val dateFormat = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale)
+        val type = if (item.isDir) getString(R.string.type_folder) else FileTypes.mimeFor(item.ext)
+        fun text(size: String, modified: Long) = listOf(
+            row(R.string.details_name, file.name),
+            row(R.string.details_path, file.path),
+            row(R.string.details_type, type),
+            row(R.string.details_size, size),
+            row(R.string.details_modified, dateFormat.format(Date(modified))),
+        ).joinToString("\n")
+        io.execute {
+            val modified = file.lastModified()
+            val size = if (item.isDir) getString(R.string.details_calculating)
+            else Formatter.formatFileSize(this, file.length())
+            onMain {
+                val dialog = AlertDialog.Builder(this)
+                    .setMessage(text(size, modified))
+                    .setPositiveButton(R.string.action_ok, null)
+                    .show()
+                if (item.isDir) io.execute {
+                    val (bytes, count) = folderSize(file)
+                    val total = getString(
+                        R.string.details_folder_size,
+                        Formatter.formatFileSize(this, bytes),
+                        quantity(R.plurals.item_count, count),
+                    )
+                    onMain { if (dialog.isShowing) dialog.setMessage(text(total, modified)) }
+                }
+            }
+        }
+    }
+
+    /** Total bytes and number of entries below [dir]. Never descends into symbolic links, so no loops. */
+    private fun folderSize(dir: File): Pair<Long, Int> {
+        var bytes = 0L
+        var count = 0
+        val pending = ArrayDeque<File>().apply { add(dir) }
+        while (pending.isNotEmpty()) {
+            for (child in pending.removeLast().listFiles() ?: continue) {
+                count++
+                val link = runCatching { Files.isSymbolicLink(child.toPath()) }.getOrDefault(true)
+                if (link) continue
+                if (child.isDirectory) pending.add(child) else bytes += child.length()
+            }
+        }
+        return bytes to count
     }
 
     // ---- Dialogs ----

@@ -19,7 +19,6 @@
 
     <!-- Listing -->
     <string name="empty_folder">This folder is empty</string>
-    <string name="loading">Loading…</string>
     <string name="cannot_read_folder">Cannot open this folder</string>
     <plurals name="item_count">
         <item quantity="one">%d item</item>
@@ -82,9 +81,35 @@
         <item quantity="other">%d items could not be processed</item>
     </plurals>
 
+    <!-- Archives and details -->
+    <string name="action_extract_here">Extract here</string>
+    <string name="action_extract_to">Extract to “%1$s”</string>
+    <string name="action_compress">Compress to zip</string>
+    <string name="action_details">Details</string>
+    <string name="zip_name">Zip file name</string>
+    <string name="progress_working">Please wait…</string>
+    <string name="progress_extracting">Extracting %1$d of %2$d…</string>
+    <!-- Used when the archive does not say up front how many files it holds. -->
+    <plurals name="progress_extracting_files">
+        <item quantity="one">Extracting… %d file</item>
+        <item quantity="other">Extracting… %d files</item>
+    </plurals>
+    <string name="progress_compressing">Compressing %1$d of %2$d…</string>
+    <string name="error_bad_archive">This archive cannot be opened</string>
+    <string name="error_zip_failed">The zip file could not be created</string>
+    <string name="details_name">Name</string>
+    <string name="details_path">Location</string>
+    <string name="details_type">Type</string>
+    <string name="details_size">Size</string>
+    <string name="details_modified">Modified</string>
+    <string name="type_folder">Folder</string>
+    <!-- Size of a folder and how many items it holds, e.g. "12 MB (34 items)". -->
+    <string name="details_folder_size">%1$s (%2$s)</string>
+    <string name="details_calculating">Calculating…</string>
+
     <!-- Opening files -->
     <string name="no_app_to_open">No app can open this file</string>
-    <string name="open_with">Open with</string>
+    <string name="open_with">Open with…</string>
 
     <!-- Permission -->
     <string name="permission_title">Allow access to your files</string>

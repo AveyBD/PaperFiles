@@ -173,6 +173,12 @@
             style="@style/PaperFiles.BarButton"
             android:contentDescription="@string/action_clear_clipboard"
             android:src="@drawable/ic_close" />
+
+        <ImageButton
+            android:id="@+id/act_more"
+            style="@style/PaperFiles.BarButton"
+            android:contentDescription="@string/action_more"
+            android:src="@drawable/ic_more" />
     </LinearLayout>
 
     <View

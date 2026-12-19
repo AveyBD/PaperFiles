@@ -14,7 +14,6 @@
 
     <!-- Listing -->
     <string name="empty_folder">এই ফোল্ডারটি খালি</string>
-    <string name="loading">লোড হচ্ছে…</string>
     <string name="cannot_read_folder">এই ফোল্ডারটি খোলা যাচ্ছে না</string>
     <plurals name="item_count">
         <item quantity="one">%dটি আইটেম</item>
@@ -77,9 +76,33 @@
         <item quantity="other">%dটি আইটেমে কাজ করা যায়নি</item>
     </plurals>
 
+    <!-- Archives and details -->
+    <string name="action_extract_here">এখানে এক্সট্র্যাক্ট করুন</string>
+    <string name="action_extract_to">“%1$s” ফোল্ডারে এক্সট্র্যাক্ট করুন</string>
+    <string name="action_compress">জিপ ফাইল বানান</string>
+    <string name="action_details">বিস্তারিত</string>
+    <string name="zip_name">জিপ ফাইলের নাম</string>
+    <string name="progress_working">একটু অপেক্ষা করুন…</string>
+    <string name="progress_extracting">%2$dটির মধ্যে %1$dটি এক্সট্র্যাক্ট হচ্ছে…</string>
+    <plurals name="progress_extracting_files">
+        <item quantity="one">এক্সট্র্যাক্ট হচ্ছে… %dটি ফাইল</item>
+        <item quantity="other">এক্সট্র্যাক্ট হচ্ছে… %dটি ফাইল</item>
+    </plurals>
+    <string name="progress_compressing">%2$dটির মধ্যে %1$dটি জিপ হচ্ছে…</string>
+    <string name="error_bad_archive">এই আর্কাইভটি খোলা যাচ্ছে না</string>
+    <string name="error_zip_failed">জিপ ফাইলটি তৈরি করা যায়নি</string>
+    <string name="details_name">নাম</string>
+    <string name="details_path">অবস্থান</string>
+    <string name="details_type">ধরন</string>
+    <string name="details_size">আকার</string>
+    <string name="details_modified">শেষ পরিবর্তন</string>
+    <string name="type_folder">ফোল্ডার</string>
+    <string name="details_folder_size">%1$s (%2$s)</string>
+    <string name="details_calculating">হিসাব করা হচ্ছে…</string>
+
     <!-- Opening files -->
     <string name="no_app_to_open">এই ফাইল খোলার মতো কোনো অ্যাপ নেই</string>
-    <string name="open_with">যেটি দিয়ে খুলবেন</string>
+    <string name="open_with">অ্যাপ বেছে খুলুন…</string>
 
     <!-- Permission -->
     <string name="permission_title">আপনার ফাইলে প্রবেশের অনুমতি দিন</string>
