@@ -771,9 +771,28 @@ class MainActivity : Activity(), PagedListView.Listener {
             getString(R.string.action_select) to { enterSelection(null) },
         )
         if (roots.size > 1) entries += getString(R.string.action_storage) to { chooseStorage() }
+        entries += getString(R.string.action_wifi_transfer) to { openScreen(TransferActivity::class.java, REQUEST_TRANSFER) }
+        entries += getString(R.string.action_storage_usage) to { openScreen(StorageActivity::class.java, REQUEST_USAGE) }
         entries += getString(R.string.action_refresh_screen) to { Eink.fullRefresh(this) }
         entries += getString(R.string.action_settings) to { showSettings() }
         menu(null, entries)
+    }
+
+    /** Opens one of the side screens for the current folder ("dir" is the extra both of them read). */
+    @Suppress("DEPRECATION") // the replacement lives in AndroidX, which this app does not use
+    private fun openScreen(screen: Class<out Activity>, request: Int) =
+        startActivityForResult(Intent(this, screen).putExtra(StorageActivity.EXTRA_DIR, currentDir.path), request)
+
+    @Deprecated("Deprecated in the platform; see openScreen")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (resultCode != RESULT_OK) return
+        when (requestCode) {
+            REQUEST_TRANSFER -> reload() // files arrived over Wi-Fi
+            REQUEST_USAGE -> data?.getStringExtra(StorageActivity.RESULT_DIR)?.let { path ->
+                val dir = File(path)
+                if (rootOf(dir) != null) load(dir, 0)
+            }
+        }
     }
 
     private fun showSettings() {
@@ -865,6 +884,8 @@ class MainActivity : Activity(), PagedListView.Listener {
     private companion object {
         const val KEY_DIR = "current_dir"
         const val REQUEST_STORAGE = 1
+        const val REQUEST_TRANSFER = 2
+        const val REQUEST_USAGE = 3
         const val PROGRESS_MS = 500L
         // Same order as SortBy.
         val SORT_LABELS =
