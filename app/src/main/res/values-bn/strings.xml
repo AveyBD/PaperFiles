@@ -116,6 +116,7 @@
     <string name="language_system">সিস্টেমের ভাষা</string>
     <string name="settings_show_hidden">লুকানো ফাইল দেখান</string>
     <string name="settings_volume_keys">ভলিউম বাটনে পাতা ওল্টানো</string>
+    <string name="settings_thumbnails">বইয়ের প্রচ্ছদ</string>
     <string name="settings_text_size">লেখার আকার</string>
     <string name="text_size_normal">সাধারণ</string>
     <string name="text_size_large">বড়</string>

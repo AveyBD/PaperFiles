@@ -36,4 +36,9 @@ class Prefs(context: Context) {
     var fullRefreshEvery: Int
         get() = sp.getInt("full_refresh_every", 0)
         set(v) = sp.edit().putInt("full_refresh_every", v).apply()
+
+    /** Cover thumbnails for books and pictures in the list; off by default (costs battery and a redraw). */
+    var showThumbnails: Boolean
+        get() = sp.getBoolean("thumbnails", false)
+        set(v) = sp.edit().putBoolean("thumbnails", v).apply()
 }

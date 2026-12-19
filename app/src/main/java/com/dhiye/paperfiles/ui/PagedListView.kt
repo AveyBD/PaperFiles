@@ -1,6 +1,7 @@
 package com.dhiye.paperfiles.ui
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.drawable.Drawable
@@ -18,6 +19,7 @@ import android.view.View
 import com.dhiye.paperfiles.R
 import com.dhiye.paperfiles.fs.FileItem
 import com.dhiye.paperfiles.fs.FileTypes
+import com.dhiye.paperfiles.fs.Thumbnails
 import java.text.DateFormat
 import java.util.Date
 import kotlin.math.abs
@@ -61,6 +63,18 @@ class PagedListView @JvmOverloads constructor(context: Context, attrs: Attribute
             relayout()
         }
 
+    /**
+     * Cover thumbnails, or null for plain type icons. Thumbnails take a wider slot, so rows are
+     * laid out again (keeping the first visible item on screen). A replaced instance is shut down.
+     */
+    var thumbnails: Thumbnails? = null
+        set(value) {
+            if (field === value) return
+            field?.shutdown()
+            field = value
+            relayout() // the slot width changes the text start and may change the row height
+        }
+
     var emptyMessage: CharSequence? = null
         set(value) {
             field = value
@@ -87,6 +101,7 @@ class PagedListView @JvmOverloads constructor(context: Context, attrs: Attribute
     private val density = resources.displayMetrics.density
     private val rowPadding = resources.getDimension(R.dimen.row_padding)
     private val iconSize = resources.getDimensionPixelSize(R.dimen.icon_size)
+    private val thumbSize = resources.getDimensionPixelSize(R.dimen.thumb_size)
     private val ruleHeight = max(1f, resources.getDimension(R.dimen.row_rule))
     private val minRow = 56 * density // the 48dp touch target plus breathing room
     private val vPad = 8 * density
@@ -110,6 +125,8 @@ class PagedListView @JvmOverloads constructor(context: Context, attrs: Attribute
     private var cacheValid = false
     private var cachedNames = arrayOfNulls<String>(0)
     private var cachedDetails = arrayOfNulls<String>(0)
+    private var thumbsValid = false
+    private var cachedThumbs = arrayOfNulls<Bitmap>(0)
     private val date = Date()
     private val dateFormat: DateFormat =
         DateFormat.getDateInstance(DateFormat.MEDIUM, resources.configuration.locales[0])
@@ -163,6 +180,7 @@ class PagedListView @JvmOverloads constructor(context: Context, attrs: Attribute
         if (hasRows) {
             this.page = page.coerceIn(0, pageCount - 1)
             notifyPage(force = true)
+            requestThumbs()
         } else {
             mustNotify = true
         }
@@ -187,6 +205,7 @@ class PagedListView @JvmOverloads constructor(context: Context, attrs: Attribute
         this.page = p
         invalidateCache()
         notifyPage(force = false)
+        requestThumbs()
         invalidate()
     }
 
@@ -225,7 +244,7 @@ class PagedListView @JvmOverloads constructor(context: Context, attrs: Attribute
             return
         }
         val first = if (hasRows) page * rowsPerPage else -1
-        val minRowHeight = max(minRow, nameLine + lineGap + detailLine + 2 * vPad)
+        val minRowHeight = max(max(minRow, nameLine + lineGap + detailLine + 2 * vPad), slotSize() + vPad)
         rowsPerPage = max(1, (height / minRowHeight).toInt())
         rowHeight = height.toFloat() / rowsPerPage // stretch rows so there is never a half row
         page = if (first >= 0) first / rowsPerPage else page
@@ -234,6 +253,7 @@ class PagedListView @JvmOverloads constructor(context: Context, attrs: Attribute
         invalidateCache()
         notifyPage(force = mustNotify)
         mustNotify = false
+        requestThumbs()
         invalidate()
     }
 
@@ -247,6 +267,48 @@ class PagedListView @JvmOverloads constructor(context: Context, attrs: Attribute
 
     private fun invalidateCache() {
         cacheValid = false
+        thumbsValid = false
+    }
+
+    /** Width of the file icon slot: the thumbnail size while thumbnails are on. */
+    private fun slotSize(): Int = if (thumbnails != null) thumbSize else iconSize
+
+    /**
+     * Asks for the current page's thumbnails, but only if some are missing. The callback redraws
+     * once for the whole page (never per thumbnail): at most one extra e-ink refresh per page.
+     */
+    private fun requestThumbs() {
+        val t = thumbnails ?: return
+        if (!hasRows) return
+        val size = slotSize()
+        val from = page * rowsPerPage
+        val to = minOf(items.size, from + rowsPerPage)
+        if (from >= to) return
+        val pageItems = items.subList(from, to)
+        if (pageItems.none { t.needsLoad(it, size) }) return
+        t.load(pageItems.filter { t.supports(it) }, size) {
+            if (thumbnails !== t) return@load
+            // Redraw only if this page actually gained a thumbnail (a batch of broken files does not).
+            val changed = !thumbsValid || (0 until rowsPerPage).any { row ->
+                val item = items.getOrNull(page * rowsPerPage + row)
+                item != null && cachedThumbs.getOrNull(row) == null && t.cached(item, slotSize()) != null
+            }
+            if (changed) {
+                thumbsValid = false
+                invalidate()
+            }
+        }
+    }
+
+    private fun resolveThumbs() {
+        if (cachedThumbs.size != rowsPerPage) cachedThumbs = arrayOfNulls(rowsPerPage)
+        val t = thumbnails
+        val size = slotSize()
+        for (row in 0 until rowsPerPage) {
+            val item = items.getOrNull(page * rowsPerPage + row)
+            cachedThumbs[row] = if (t == null || item == null) null else t.cached(item, size)
+        }
+        thumbsValid = true
     }
 
     private fun indexAt(y: Float): Int {
@@ -258,7 +320,7 @@ class PagedListView @JvmOverloads constructor(context: Context, attrs: Attribute
     }
 
     private fun textStart(): Float {
-        var x = rowPadding + iconSize + rowPadding
+        var x = rowPadding + slotSize() + rowPadding
         if (selectionMode) x += iconSize + rowPadding
         return x
     }
@@ -298,6 +360,7 @@ class PagedListView @JvmOverloads constructor(context: Context, attrs: Attribute
             return
         }
         if (!cacheValid) buildCache()
+        if (!thumbsValid) resolveThumbs()
         val rtl = layoutDirection == LAYOUT_DIRECTION_RTL
         val w = width.toFloat()
         val align = if (rtl) Paint.Align.RIGHT else Paint.Align.LEFT
@@ -324,7 +387,13 @@ class PagedListView @JvmOverloads constructor(context: Context, attrs: Attribute
                 drawIcon(canvas, if (selected) R.drawable.ic_box_checked else R.drawable.ic_box, x, iconTop, fg, rtl)
                 x += iconSize + rowPadding
             }
-            drawIcon(canvas, FileTypes.iconFor(item), x, iconTop, fg, rtl)
+            val slot = slotSize()
+            val thumb = cachedThumbs[row]
+            if (thumb != null) {
+                drawThumb(canvas, thumb, x, slot, top, if (selected) paper else ink, rtl)
+            } else {
+                drawIcon(canvas, FileTypes.iconFor(item), x + (slot - iconSize) / 2f, iconTop, fg, rtl)
+            }
 
             namePaint.color = fg
             detailPaint.color = fg
@@ -348,6 +417,19 @@ class PagedListView @JvmOverloads constructor(context: Context, attrs: Attribute
         d.setBounds(left, top, left + iconSize, top + iconSize)
         d.setTint(color)
         d.draw(canvas)
+    }
+
+    /**
+     * Thumbnail centred in the slot that starts at [start] (from the start edge), with a 1px
+     * [frame] so a white cover stays visible on the white page. Never inverted.
+     */
+    private fun drawThumb(canvas: Canvas, bmp: Bitmap, start: Float, slot: Int, top: Float, frame: Int, rtl: Boolean) {
+        val slotLeft = if (rtl) width - start - slot else start
+        val left = (slotLeft + (slot - bmp.width) / 2f).toInt().toFloat()
+        val t = (top + (rowHeight - bmp.height) / 2f).toInt().toFloat()
+        fillPaint.color = frame
+        canvas.drawRect(left - 1f, t - 1f, left + bmp.width + 1f, t + bmp.height + 1f, fillPaint)
+        canvas.drawBitmap(bmp, left, t, null)
     }
 
     private fun drawEmpty(canvas: Canvas) {

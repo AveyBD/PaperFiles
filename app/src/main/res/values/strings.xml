@@ -123,6 +123,7 @@
     <string name="language_system">System default</string>
     <string name="settings_show_hidden">Show hidden files</string>
     <string name="settings_volume_keys">Volume keys turn pages</string>
+    <string name="settings_thumbnails">Book covers</string>
     <string name="settings_text_size">Text size</string>
     <string name="text_size_normal">Normal</string>
     <string name="text_size_large">Large</string>

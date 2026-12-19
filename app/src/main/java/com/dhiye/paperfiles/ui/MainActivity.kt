@@ -37,6 +37,7 @@ import com.dhiye.paperfiles.fs.FileOps
 import com.dhiye.paperfiles.fs.FileShareProvider
 import com.dhiye.paperfiles.fs.FileTypes
 import com.dhiye.paperfiles.fs.SortBy
+import com.dhiye.paperfiles.fs.Thumbnails
 import com.dhiye.paperfiles.fs.Sorting
 import com.dhiye.paperfiles.util.Locales
 import com.dhiye.paperfiles.util.Prefs
@@ -118,6 +119,7 @@ class MainActivity : Activity(), PagedListView.Listener {
         list.listener = this
         list.isItemSelected = { it.file in selected }
         list.textSizeLevel = prefs.textSize
+        applyThumbnails()
 
         if (Build.VERSION.SDK_INT >= 33) {
             // The manifest opts in to predictive back, so Android 13+ delivers back here
@@ -206,6 +208,7 @@ class MainActivity : Activity(), PagedListView.Listener {
     override fun onDestroy() {
         // shutdown(), not shutdownNow(): interrupting a copy half way would leave a broken file.
         io.shutdown()
+        list.thumbnails = null // stops the cover worker
         main.removeCallbacksAndMessages(null)
         super.onDestroy()
     }
@@ -787,10 +790,19 @@ class MainActivity : Activity(), PagedListView.Listener {
                     prefs.volumeKeysTurnPages = !prefs.volumeKeysTurnPages
                 },
                 row(R.string.settings_text_size, textSize) to { chooseTextSize() },
+                row(R.string.settings_thumbnails, onOff(prefs.showThumbnails)) to {
+                    prefs.showThumbnails = !prefs.showThumbnails
+                    applyThumbnails()
+                },
                 row(R.string.settings_auto_refresh, refreshLabel(prefs.fullRefreshEvery)) to { chooseAutoRefresh() },
                 getString(R.string.settings_about) to { showAbout() },
             )
         )
+    }
+
+    /** Covers cost an extra screen refresh per page, so they are off unless the user asks. */
+    private fun applyThumbnails() {
+        list.thumbnails = if (prefs.showThumbnails) Thumbnails(this) else null
     }
 
     private fun row(labelRes: Int, value: String) = getString(R.string.setting_row, getString(labelRes), value)
