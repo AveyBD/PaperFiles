@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- স্টোরেজ সারসংক্ষেপ (StorageActivity) -->
+<resources>
+    <string name="storage_summary">%2$s-এর মধ্যে %1$s ব্যবহৃত · %3$s খালি</string>
+    <string name="storage_measuring">মাপা হচ্ছে… এক মিনিট পর্যন্ত লাগতে পারে</string>
+    <plurals name="storage_files_so_far">
+        <item quantity="one">এ পর্যন্ত %1$sটি ফাইল</item>
+        <item quantity="other">এ পর্যন্ত %1$sটি ফাইল</item>
+    </plurals>
+    <string name="storage_row_size">%1$s · %2$s</string>
+    <string name="storage_less_than">&lt;%1$s</string>
+    <plurals name="storage_other_files">
+        <item quantity="one">আরও %1$sটি ফাইল</item>
+        <item quantity="other">আরও %1$sটি ফাইল</item>
+    </plurals>
+    <string name="storage_system_apps">সিস্টেম ও অ্যাপ</string>
+    <string name="storage_note_unmeasured">কিছু সিস্টেম ও অ্যাপের ডেটা মাপা যায় না</string>
+    <string name="storage_empty">এখানে কিছুই জায়গা নিচ্ছে না</string>
+    <string name="storage_open_folder">এই ফোল্ডারটি খুলুন</string>
+    <string name="storage_measure_again">আবার মাপুন</string>
+</resources>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Storage overview screen (StorageActivity). -->
+<resources>
+    <!-- Volume summary. %1$s used, %2$s total, %3$s free, each like "12 GB". -->
+    <string name="storage_summary">%1$s used of %2$s · %3$s free</string>
+    <string name="storage_measuring">Measuring… this can take a minute</string>
+    <!-- %1$s is an already formatted number such as "12,430". -->
+    <plurals name="storage_files_so_far">
+        <item quantity="one">%1$s file so far</item>
+        <item quantity="other">%1$s files so far</item>
+    </plurals>
+    <!-- A list row: size and share of the parent folder, e.g. "1.2 GB · 34%". -->
+    <string name="storage_row_size">%1$s · %2$s</string>
+    <!-- A share too small to show, e.g. "<1%". -->
+    <string name="storage_less_than">&lt;%1$s</string>
+    <plurals name="storage_other_files">
+        <item quantity="one">%1$s other file</item>
+        <item quantity="other">%1$s other files</item>
+    </plurals>
+    <string name="storage_system_apps">System and apps</string>
+    <string name="storage_note_unmeasured">Some system and app data cannot be measured</string>
+    <string name="storage_empty">Nothing takes space here</string>
+    <string name="storage_open_folder">Open this folder</string>
+    <string name="storage_measure_again">Measure again</string>
+</resources>

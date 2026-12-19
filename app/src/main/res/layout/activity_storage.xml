@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Storage overview: top bar, volume summary with a usage bar, the paged list of what takes the
+  space, pager bar. Nothing scrolls or animates; the list is drawn by UsageListView.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/paper"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <!-- Top bar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/bar_height"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/btn_back"
+            style="@style/PaperFiles.BarButton"
+            android:contentDescription="@string/action_back"
+            android:src="@drawable/ic_back" />
+
+        <TextView
+            android:id="@+id/title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="start"
+            android:maxLines="1"
+            android:paddingEnd="8dp"
+            android:textColor="@color/ink"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <ImageButton
+            android:id="@+id/btn_volume"
+            style="@style/PaperFiles.BarButton"
+            android:contentDescription="@string/choose_storage"
+            android:src="@drawable/ic_storage"
+            android:visibility="gone" />
+
+        <ImageButton
+            android:id="@+id/btn_rescan"
+            style="@style/PaperFiles.BarButton"
+            android:contentDescription="@string/storage_measure_again"
+            android:src="@drawable/ic_refresh" />
+
+        <ImageButton
+            android:id="@+id/btn_open"
+            style="@style/PaperFiles.BarButton"
+            android:contentDescription="@string/storage_open_folder"
+            android:src="@drawable/ic_folder" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/rule"
+        android:background="@color/ink" />
+
+    <!-- Volume summary: "12 GB used of 32 GB · 20 GB free" and a full-width bar. -->
+    <TextView
+        android:id="@+id/summary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="@dimen/row_padding"
+        android:paddingTop="12dp"
+        android:paddingEnd="@dimen/row_padding"
+        android:textColor="@color/ink"
+        android:textSize="16sp" />
+
+    <!-- The bar: an ink frame around a paper box; the used part is an ink View whose weight is
+         set from code, the free part an empty View. Only the two colours, no greys. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="20dp"
+        android:layout_marginStart="@dimen/row_padding"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="@dimen/row_padding"
+        android:layout_marginBottom="12dp"
+        android:background="@color/ink"
+        android:padding="2dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/paper"
+            android:orientation="horizontal">
+
+            <View
+                android:id="@+id/bar_used"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="0"
+                android:background="@color/ink" />
+
+            <View
+                android:id="@+id/bar_free"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/rule"
+        android:background="@color/ink" />
+
+    <!-- List area; while measuring, a static message covers it instead. -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <com.dhiye.paperfiles.ui.UsageListView
+            android:id="@+id/list"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <LinearLayout
+            android:id="@+id/scan_panel"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/paper"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="32dp"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="@string/storage_measuring"
+                android:textColor="@color/ink"
+                android:textSize="18sp" />
+
+            <TextView
+                android:id="@+id/scan_count"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center"
+                android:textColor="@color/ink"
+                android:textSize="16sp" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/note"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="@dimen/row_padding"
+        android:paddingTop="6dp"
+        android:paddingEnd="@dimen/row_padding"
+        android:paddingBottom="6dp"
+        android:text="@string/storage_note_unmeasured"
+        android:textColor="@color/ink"
+        android:textSize="14sp"
+        android:visibility="gone" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/rule"
+        android:background="@color/ink" />
+
+    <!-- Pager bar, the same as on the main screen. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/bar_height"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/btn_prev"
+            style="@style/PaperFiles.BarButton"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:contentDescription="@string/action_page_prev"
+            android:src="@drawable/ic_page_prev" />
+
+        <TextView
+            android:id="@+id/page_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:minWidth="96dp"
+            android:textColor="@color/ink"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <ImageButton
+            android:id="@+id/btn_next"
+            style="@style/PaperFiles.BarButton"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:contentDescription="@string/action_page_next"
+            android:src="@drawable/ic_page_next" />
+    </LinearLayout>
+</LinearLayout>
