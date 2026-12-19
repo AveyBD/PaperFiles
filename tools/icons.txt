@@ -1,0 +1,37 @@
+# Lucide icon name  ->  Android drawable name (res/drawable/<name>.xml)
+# Regenerate with:  node tools/lucide-to-vector.mjs <path-to-lucide-static>/icon-nodes.json
+folder              ic_folder
+file                ic_file
+file-text           ic_file_text
+book-open           ic_file_book
+file-image          ic_file_image
+file-music          ic_file_audio
+file-play           ic_file_video
+file-archive        ic_file_archive
+file-code           ic_file_code
+package             ic_file_apk
+arrow-left          ic_back
+corner-left-up      ic_up
+house               ic_home
+chevron-left        ic_page_prev
+chevron-right       ic_page_next
+ellipsis-vertical   ic_more
+check               ic_check
+square              ic_box
+square-check        ic_box_checked
+copy                ic_copy
+scissors            ic_cut
+clipboard-paste     ic_paste
+trash               ic_delete
+pencil              ic_rename
+folder-plus         ic_new_folder
+search              ic_search
+arrow-down-up       ic_sort
+settings            ic_settings
+x                   ic_close
+hard-drive          ic_storage
+star                ic_star
+clock               ic_recent
+languages           ic_language
+refresh-cw          ic_refresh
+info                ic_info
