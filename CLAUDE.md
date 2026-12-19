@@ -18,6 +18,14 @@ Read `CONTRIBUTING.md` (the e-ink rules) and `docs/ARCHITECTURE.md` before writi
 - Keep it small: prefer 30 clear lines over a new abstraction. No DI, no ViewModel, no architecture framework.
 - minSdk 26, targetSdk 36. Guard newer APIs with `Build.VERSION.SDK_INT` checks.
 
+## Working in parallel
+
+- Each feature keeps its strings in its own pair of files: `res/values/strings_<feature>.xml` and
+  `res/values-bn/strings_<feature>.xml`. `strings.xml` is for the main screen and shared words.
+- A feature that needs its own screen gets its own small `Activity` (see `TransferActivity`,
+  `StorageActivity`) instead of growing `MainActivity`. Every activity applies `Locales.wrap()` in
+  `attachBaseContext` and uses the `Theme.PaperFiles` theme.
+
 ## Git
 
 - Commit only when the user asks.
