@@ -5,8 +5,10 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.ActivityNotFoundException
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -15,6 +17,7 @@ import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.os.storage.StorageManager
 import android.provider.Settings
 import android.view.KeyEvent
 import android.view.View
@@ -84,6 +87,11 @@ class MainActivity : Activity(), PagedListView.Listener {
     private var lastPage = 0
     private var lastPageCount = 0
     private var pageTurns = 0
+
+    /** An SD card or USB drive was inserted or removed. */
+    private val volumeReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = refreshRoots()
+    }
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(Locales.wrap(newBase))
@@ -162,6 +170,26 @@ class MainActivity : Activity(), PagedListView.Listener {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_MEDIA_MOUNTED)
+            addAction(Intent.ACTION_MEDIA_UNMOUNTED)
+            addAction(Intent.ACTION_MEDIA_EJECT)
+            addAction(Intent.ACTION_MEDIA_REMOVED)
+            addAction(Intent.ACTION_MEDIA_BAD_REMOVAL)
+            addDataScheme("file")
+        }
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(volumeReceiver, filter, RECEIVER_NOT_EXPORTED)
+        else registerReceiver(volumeReceiver, filter)
+        refreshRoots() // a card may have been swapped while we were in the background
+    }
+
+    override fun onStop() {
+        unregisterReceiver(volumeReceiver)
+        super.onStop()
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(KEY_DIR, currentDir.path)
@@ -176,8 +204,24 @@ class MainActivity : Activity(), PagedListView.Listener {
 
     // ---- Storage roots and permission ----
 
-    @Suppress("DEPRECATION") // getExternalStorageDirectory is only the last-resort fallback
+    /** Internal storage first, then every mounted SD card and USB drive. */
     private fun findRoots(): List<Root> {
+        val found = ArrayList<Root>()
+        if (Build.VERSION.SDK_INT >= 30) {
+            // The system knows each volume's real name ("SD card", "SanDisk USB drive").
+            for (volume in getSystemService(StorageManager::class.java).storageVolumes) {
+                val dir = volume.directory ?: continue // null while not mounted
+                val label = if (volume.isPrimary) getString(R.string.storage_internal)
+                else volume.getDescription(this) ?: getString(R.string.storage_external)
+                found += Root(dir, label)
+            }
+        }
+        if (found.isEmpty()) found += legacyRoots()
+        return found
+    }
+
+    @Suppress("DEPRECATION") // getExternalStorageDirectory is only the last-resort fallback
+    private fun legacyRoots(): List<Root> {
         // getExternalFilesDirs gives ".../Android/data/<pkg>/files" on every mounted volume.
         val dirs = getExternalFilesDirs(null).filterNotNull()
             .map { File(it.path.substringBefore("/Android/")) }
@@ -185,6 +229,21 @@ class MainActivity : Activity(), PagedListView.Listener {
             .ifEmpty { listOf(Environment.getExternalStorageDirectory()) }
         return dirs.mapIndexed { i, dir ->
             Root(dir, getString(if (i == 0) R.string.storage_internal else R.string.storage_external))
+        }
+    }
+
+    /** Re-reads the volume list; if the volume we were browsing is gone, falls back to the first one. */
+    private fun refreshRoots() {
+        val fresh = findRoots()
+        if (fresh.map { it.dir.path } == roots.map { it.dir.path }) return
+        roots = fresh
+        val root = rootOf(currentDir)
+        if (root != null) {
+            currentRoot = root
+        } else {
+            currentRoot = roots[0]
+            clearSelection()
+            if (loaded) openFolder(currentRoot.dir) else currentDir = currentRoot.dir
         }
     }
 
