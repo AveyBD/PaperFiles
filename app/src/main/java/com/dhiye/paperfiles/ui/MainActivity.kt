@@ -1,0 +1,662 @@
+package com.dhiye.paperfiles.ui
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.Environment
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.provider.Settings
+import android.view.KeyEvent
+import android.view.View
+import android.view.WindowManager
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ImageButton
+import android.widget.TextView
+import android.widget.Toast
+import android.window.OnBackInvokedDispatcher
+import com.dhiye.paperfiles.R
+import com.dhiye.paperfiles.eink.Eink
+import com.dhiye.paperfiles.fs.FileItem
+import com.dhiye.paperfiles.fs.FileOps
+import com.dhiye.paperfiles.fs.FileShareProvider
+import com.dhiye.paperfiles.fs.FileTypes
+import com.dhiye.paperfiles.fs.SortBy
+import com.dhiye.paperfiles.fs.Sorting
+import com.dhiye.paperfiles.util.Locales
+import com.dhiye.paperfiles.util.Prefs
+import java.io.File
+import java.util.concurrent.Executors
+
+/** The only screen: top bar, paged file list, action bar, pager bar, and every dialog. */
+class MainActivity : Activity(), PagedListView.Listener {
+
+    private class Root(val dir: File, val label: String)
+
+    private lateinit var prefs: Prefs
+    private lateinit var list: PagedListView
+    private lateinit var titleView: TextView
+    private lateinit var btnUp: ImageButton
+    private lateinit var btnSort: ImageButton
+    private lateinit var btnMore: ImageButton
+    private lateinit var pageText: TextView
+    private lateinit var permissionPanel: View
+    private lateinit var actionRule: View
+    private lateinit var actionBarView: View
+    private lateinit var actionText: TextView
+    private lateinit var actCopy: View
+    private lateinit var actCut: View
+    private lateinit var actRename: View
+    private lateinit var actDelete: View
+    private lateinit var actPaste: View
+    private lateinit var actCancel: View
+
+    /** All file system work runs here, one job at a time; results come back through [main]. */
+    private val io = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+    private var generation = 0
+
+    private lateinit var roots: List<Root>
+    private lateinit var currentRoot: Root
+    private lateinit var currentDir: File
+    private var items: List<FileItem> = emptyList()
+    private var loaded = false
+    private val pageByPath = HashMap<String, Int>()
+
+    private var selecting = false
+    private var stickySelection = false // entered from the menu: stays open while empty
+    private val selected = HashSet<File>()
+    private var clipboard: List<File> = emptyList()
+    private var clipboardIsMove = false
+
+    // Used to tell real page turns apart from page changes caused by a new list or a resize.
+    private var pagedItems: List<FileItem>? = null
+    private var lastPage = 0
+    private var lastPageCount = 0
+    private var pageTurns = 0
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(Locales.wrap(newBase))
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+        prefs = Prefs(this)
+        bindViews()
+
+        roots = findRoots()
+        val saved = savedInstanceState?.getString(KEY_DIR)?.let { File(it) }
+        val savedRoot = saved?.let { rootOf(it) }
+        currentRoot = savedRoot ?: roots[0]
+        currentDir = saved?.takeIf { savedRoot != null } ?: currentRoot.dir
+
+        list.listener = this
+        list.isItemSelected = { it.file in selected }
+        list.textSizeLevel = prefs.textSize
+
+        if (Build.VERSION.SDK_INT >= 33) {
+            // The manifest opts in to predictive back, so Android 13+ delivers back here
+            // and never calls onBackPressed().
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) {
+                handleBack()
+            }
+        }
+        syncUi()
+    }
+
+    private fun bindViews() {
+        list = findViewById(R.id.list)
+        titleView = findViewById(R.id.title)
+        btnUp = findViewById(R.id.btn_up)
+        btnSort = findViewById(R.id.btn_sort)
+        btnMore = findViewById(R.id.btn_more)
+        pageText = findViewById(R.id.page_text)
+        permissionPanel = findViewById(R.id.permission_panel)
+        actionRule = findViewById(R.id.action_rule)
+        actionBarView = findViewById(R.id.action_bar)
+        actionText = findViewById(R.id.action_text)
+        actCopy = findViewById(R.id.act_copy)
+        actCut = findViewById(R.id.act_cut)
+        actRename = findViewById(R.id.act_rename)
+        actDelete = findViewById(R.id.act_delete)
+        actPaste = findViewById(R.id.act_paste)
+        actCancel = findViewById(R.id.act_cancel)
+
+        // ellipsize="start" (keep the end of a long path visible) needs single-line mode.
+        titleView.setSingleLine(true)
+
+        btnUp.setOnClickListener { if (selecting) exitSelection() else if (!goUp() && roots.size > 1) chooseStorage() }
+        btnSort.setOnClickListener { if (selecting) selectAll() else showSortDialog() }
+        btnMore.setOnClickListener { showMoreMenu() }
+        findViewById<View>(R.id.btn_prev).setOnClickListener { list.prevPage() }
+        findViewById<View>(R.id.btn_next).setOnClickListener { list.nextPage() }
+        findViewById<View>(R.id.btn_grant).setOnClickListener { requestStorageAccess() }
+        actCopy.setOnClickListener { toClipboard(move = false) }
+        actCut.setOnClickListener { toClipboard(move = true) }
+        actRename.setOnClickListener { renameSelected() }
+        actDelete.setOnClickListener { confirmDelete() }
+        actPaste.setOnClickListener { paste() }
+        actCancel.setOnClickListener { clipboard = emptyList(); syncUi() }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // The user may have just come back from the system permission screen.
+        val granted = hasStorageAccess()
+        list.visibility = if (granted) View.VISIBLE else View.GONE
+        permissionPanel.visibility = if (granted) View.GONE else View.VISIBLE
+        if (granted && !loaded) {
+            loaded = true
+            openFolder(currentDir)
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(KEY_DIR, currentDir.path)
+    }
+
+    override fun onDestroy() {
+        // shutdown(), not shutdownNow(): interrupting a copy half way would leave a broken file.
+        io.shutdown()
+        main.removeCallbacksAndMessages(null)
+        super.onDestroy()
+    }
+
+    // ---- Storage roots and permission ----
+
+    @Suppress("DEPRECATION") // getExternalStorageDirectory is only the last-resort fallback
+    private fun findRoots(): List<Root> {
+        // getExternalFilesDirs gives ".../Android/data/<pkg>/files" on every mounted volume.
+        val dirs = getExternalFilesDirs(null).filterNotNull()
+            .map { File(it.path.substringBefore("/Android/")) }
+            .distinctBy { it.path }
+            .ifEmpty { listOf(Environment.getExternalStorageDirectory()) }
+        return dirs.mapIndexed { i, dir ->
+            Root(dir, getString(if (i == 0) R.string.storage_internal else R.string.storage_external))
+        }
+    }
+
+    /** Pure string check, so it is safe on the main thread. */
+    private fun isUnder(file: File, dir: File) = file.path == dir.path || file.path.startsWith(dir.path + "/")
+
+    private fun rootOf(file: File): Root? = roots.firstOrNull { isUnder(file, it.dir) }
+
+    private fun hasStorageAccess(): Boolean =
+        if (Build.VERSION.SDK_INT >= 30) Environment.isExternalStorageManager()
+        else checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
+
+    private fun requestStorageAccess() {
+        if (Build.VERSION.SDK_INT < 30) {
+            val perms = arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            requestPermissions(perms, REQUEST_STORAGE)
+            return
+        }
+        try {
+            val uri = Uri.fromParts("package", packageName, null)
+            startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, uri))
+        } catch (e: ActivityNotFoundException) {
+            // Some vendor builds only offer the general "All files access" list.
+            startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+        }
+    }
+
+    // ---- Loading folders ----
+
+    private fun openFolder(dir: File) = load(dir, pageByPath[dir.path] ?: 0)
+
+    private fun reload(page: Int = list.page) = load(currentDir, page)
+
+    /**
+     * Lists [dir] in the background. No loading state is shown: the old page stays on screen
+     * until the new one is ready, which saves an e-ink refresh for every fast folder.
+     */
+    private fun load(dir: File, page: Int) {
+        val gen = ++generation
+        val showHidden = prefs.showHidden
+        val order = Sorting.comparator(prefs.sortBy, prefs.sortReverse)
+        io.execute {
+            val result = dir.listFiles()
+                ?.filter { showHidden || !it.name.startsWith('.') }
+                ?.map { FileItem(it) }
+                ?.sortedWith(order)
+            onMain { if (gen == generation) show(dir, result, page) }
+        }
+    }
+
+    private fun show(dir: File, result: List<FileItem>?, page: Int) {
+        pageByPath[currentDir.path] = list.page
+        currentDir = dir
+        currentRoot = rootOf(dir) ?: currentRoot
+        items = result ?: emptyList()
+        list.emptyMessage = getString(if (result == null) R.string.cannot_read_folder else R.string.empty_folder)
+        list.setItems(items, page)
+        syncUi()
+    }
+
+    private fun goUp(): Boolean {
+        val parent = currentDir.parentFile
+        if (parent == null || currentDir.path == currentRoot.dir.path) return false
+        openFolder(parent)
+        return true
+    }
+
+    private fun folderTitle(): String {
+        val relative = currentDir.path.removePrefix(currentRoot.dir.path).trimStart('/')
+        return if (relative.isEmpty()) currentRoot.label else "${currentRoot.label}/$relative"
+    }
+
+    private fun chooseStorage() =
+        menu(getString(R.string.choose_storage), roots.map { root -> root.label to { openFolder(root.dir) } })
+
+    // ---- List callbacks and paging ----
+
+    override fun onItemClick(index: Int) {
+        val item = items.getOrNull(index) ?: return
+        when {
+            selecting -> toggle(item)
+            // Going down always starts at the first page; only going back up restores a page.
+            item.isDir -> load(item.file, 0)
+            else -> openFile(item)
+        }
+    }
+
+    override fun onItemLongClick(index: Int) {
+        val item = items.getOrNull(index) ?: return
+        if (selecting) toggle(item) else enterSelection(item)
+    }
+
+    override fun onPageChanged(page: Int, pageCount: Int) {
+        pageText.text = getString(R.string.page_indicator, page + 1, pageCount)
+        if (items === pagedItems && pageCount == lastPageCount && page != lastPage) countPageTurn()
+        pagedItems = items
+        lastPage = page
+        lastPageCount = pageCount
+    }
+
+    /** E-ink panels slowly ghost with partial refreshes; flash the screen every N page turns. */
+    private fun countPageTurn() {
+        val every = prefs.fullRefreshEvery
+        if (every > 0 && ++pageTurns >= every) {
+            pageTurns = 0
+            Eink.fullRefresh(this)
+        }
+    }
+
+    private fun pageStep(keyCode: Int): Int = when (keyCode) {
+        KeyEvent.KEYCODE_PAGE_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_DOWN -> 1
+        KeyEvent.KEYCODE_PAGE_UP, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_UP -> -1
+        KeyEvent.KEYCODE_VOLUME_DOWN -> if (prefs.volumeKeysTurnPages) 1 else 0
+        KeyEvent.KEYCODE_VOLUME_UP -> if (prefs.volumeKeysTurnPages) -1 else 0
+        else -> 0
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        when (pageStep(keyCode)) {
+            1 -> list.nextPage()
+            -1 -> list.prevPage()
+            else -> return super.onKeyDown(keyCode, event)
+        }
+        return true
+    }
+
+    // Consuming the key-up too keeps the system volume panel from appearing.
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean =
+        pageStep(keyCode) != 0 || super.onKeyUp(keyCode, event)
+
+    // Still the back path on Android 12 and older; newer versions use the callback in onCreate.
+    @SuppressLint("GestureBackNavigation")
+    @Suppress("OVERRIDE_DEPRECATION")
+    override fun onBackPressed() = handleBack()
+
+    private fun handleBack() {
+        when {
+            selecting -> exitSelection()
+            !goUp() -> finish()
+        }
+    }
+
+    private fun openFile(item: FileItem) {
+        val intent = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(FileShareProvider.uriFor(this, item.file), FileTypes.mimeFor(item.ext))
+            .addFlags(
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                    Intent.FLAG_ACTIVITY_NEW_TASK
+            )
+        try {
+            startActivity(intent)
+        } catch (e: ActivityNotFoundException) {
+            toast(getString(R.string.no_app_to_open))
+        }
+    }
+
+    // ---- Selection, clipboard and the bars ----
+
+    private fun enterSelection(first: FileItem?) {
+        selecting = true
+        stickySelection = first == null
+        first?.let { selected.add(it.file) }
+        syncUi()
+    }
+
+    /** Clears selection state only; the caller redraws (or a reload will). */
+    private fun clearSelection() {
+        selecting = false
+        stickySelection = false
+        selected.clear()
+    }
+
+    private fun exitSelection() {
+        clearSelection()
+        syncUi()
+    }
+
+    private fun toggle(item: FileItem) {
+        if (!selected.remove(item.file)) selected.add(item.file)
+        if (selected.isEmpty() && !stickySelection) exitSelection() else syncUi()
+    }
+
+    private fun selectAll() {
+        items.mapTo(selected) { it.file }
+        syncUi()
+    }
+
+    private fun toClipboard(move: Boolean) {
+        if (selected.isEmpty()) return
+        clipboard = selected.toList()
+        clipboardIsMove = move
+        exitSelection()
+    }
+
+    /** Brings every bar in line with the current state, in one pass so it costs one refresh. */
+    private fun syncUi() {
+        val count = selected.size
+        list.selectionMode = selecting
+        list.refresh()
+        btnUp.setImageResource(if (selecting) R.drawable.ic_close else R.drawable.ic_up)
+        btnUp.contentDescription = getString(if (selecting) R.string.action_close else R.string.action_up)
+        btnSort.setImageResource(if (selecting) R.drawable.ic_box_checked else R.drawable.ic_sort)
+        btnSort.contentDescription = getString(if (selecting) R.string.action_select_all else R.string.action_sort)
+        // INVISIBLE rather than GONE: the title keeps its width, so less of the bar redraws.
+        btnMore.visibility = if (selecting) View.INVISIBLE else View.VISIBLE
+        titleView.text = if (selecting) quantity(R.plurals.selected_count, count) else folderTitle()
+
+        val pasting = !selecting && clipboard.isNotEmpty()
+        val bar = if (selecting || pasting) View.VISIBLE else View.GONE
+        actionRule.visibility = bar
+        actionBarView.visibility = bar
+        actionText.text = if (!pasting) "" else
+            quantity(if (clipboardIsMove) R.plurals.clipboard_move else R.plurals.clipboard_copy, clipboard.size)
+        showIf(selecting, actCopy, actCut, actDelete)
+        showIf(selecting && count == 1, actRename)
+        showIf(pasting, actPaste, actCancel)
+    }
+
+    private fun showIf(shown: Boolean, vararg views: View) =
+        views.forEach { it.visibility = if (shown) View.VISIBLE else View.GONE }
+
+    // ---- File operations ----
+
+    private fun paste() {
+        val dest = currentDir
+        val files = clipboard
+        val move = clipboardIsMove
+        io.execute {
+            // canonicalPath can throw on a vanished volume; treat that as "not allowed".
+            val intoItself = runCatching { files.any { FileOps.isInside(dest, it) } }.getOrDefault(true)
+            onMain {
+                if (intoItself) {
+                    toast(getString(R.string.error_into_itself))
+                } else {
+                    clipboard = emptyList()
+                    val progress = if (move) R.string.progress_moving else R.string.progress_copying
+                    runBatch(progress, files) { if (move) FileOps.move(it, dest) else FileOps.copy(it, dest) }
+                }
+            }
+        }
+    }
+
+    private fun confirmDelete() {
+        val files = selected.toList()
+        if (files.isEmpty()) return
+        AlertDialog.Builder(this)
+            .setMessage(quantity(R.plurals.confirm_delete, files.size))
+            .setPositiveButton(R.string.action_delete) { _, _ ->
+                clearSelection()
+                runBatch(R.string.progress_deleting, files) { FileOps.delete(it) }
+            }
+            .setNegativeButton(R.string.action_cancel, null)
+            .show()
+    }
+
+    /**
+     * Runs [op] on every file in the background behind a progress dialog, then reloads.
+     * The message is updated at most every [PROGRESS_MS], since each update is an e-ink refresh.
+     */
+    private fun runBatch(progressRes: Int, files: List<File>, op: (File) -> Boolean) {
+        val total = files.size
+        val dialog = AlertDialog.Builder(this)
+            .setMessage(getString(progressRes, 1, total))
+            .setCancelable(false)
+            .show()
+        io.execute {
+            var failed = 0
+            var lastUpdate = SystemClock.uptimeMillis()
+            for ((i, file) in files.withIndex()) {
+                val now = SystemClock.uptimeMillis()
+                if (now - lastUpdate >= PROGRESS_MS) {
+                    lastUpdate = now
+                    val message = getString(progressRes, i + 1, total)
+                    onMain { dialog.setMessage(message) }
+                }
+                if (!runCatching { op(file) }.getOrDefault(false)) failed++
+            }
+            val failures = failed
+            onMain {
+                dialog.dismiss()
+                if (failures > 0) toast(quantity(R.plurals.operation_failed, failures))
+                reload()
+            }
+        }
+    }
+
+    private fun renameSelected() {
+        val file = selected.singleOrNull() ?: return
+        val name = file.name
+        // Pre-select the name without its extension, so typing replaces only that part.
+        val dot = name.lastIndexOf('.')
+        val isDir = items.any { it.file == file && it.isDir } // no disk access on the main thread
+        val end = if (dot > 0 && !isDir) dot else name.length
+        promptName(R.string.new_name, name, end) { newName ->
+            if (newName != name) applyName(newName, File(file.parentFile, newName)) { file.renameTo(it) }
+        }
+    }
+
+    private fun newFolder() =
+        promptName(R.string.folder_name, "", 0) { name -> applyName(name, File(currentDir, name)) { it.mkdir() } }
+
+    /** Validates [name], then runs [action] on [target] in the background and reloads on success. */
+    private fun applyName(name: String, target: File, action: (File) -> Boolean) {
+        if (!FileOps.isValidName(name)) return toast(getString(R.string.error_invalid_name))
+        io.execute {
+            val error = when {
+                target.exists() -> getString(R.string.error_name_exists)
+                !action(target) -> quantity(R.plurals.operation_failed, 1)
+                else -> null
+            }
+            onMain {
+                if (error != null) {
+                    toast(error)
+                } else {
+                    clearSelection()
+                    reload()
+                }
+            }
+        }
+    }
+
+    // ---- Dialogs ----
+
+    private fun promptName(hintRes: Int, initial: String, selectEnd: Int, onName: (String) -> Unit) {
+        val input = EditText(this).apply {
+            setSingleLine(true)
+            textSize = 18f
+            setHint(hintRes)
+            setText(initial)
+            setSelection(0, selectEnd)
+        }
+        val frame = FrameLayout(this).apply {
+            val pad = (24 * resources.displayMetrics.density).toInt()
+            setPaddingRelative(pad, pad / 2, pad, 0)
+            addView(input)
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setView(frame)
+            .setPositiveButton(R.string.action_ok) { _, _ -> onName(input.text.toString().trim()) }
+            .setNegativeButton(R.string.action_cancel, null)
+            .create()
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+        dialog.show()
+        input.requestFocus()
+    }
+
+    /** A plain list dialog; each entry runs its action when tapped. */
+    private fun menu(title: CharSequence?, entries: List<Pair<CharSequence, () -> Unit>>) {
+        AlertDialog.Builder(this)
+            .setTitle(title)
+            .setItems(entries.map { it.first }.toTypedArray()) { _, i -> entries[i].second() }
+            .show()
+    }
+
+    /** A single-choice dialog that closes as soon as something is picked. */
+    private fun choice(titleRes: Int, labels: List<CharSequence>, checked: Int, onPick: (Int) -> Unit) =
+        AlertDialog.Builder(this)
+            .setTitle(titleRes)
+            .setSingleChoiceItems(labels.toTypedArray(), checked) { dialog, i ->
+                dialog.dismiss()
+                onPick(i)
+            }
+
+    private fun showSortDialog() {
+        val labels = SORT_LABELS.map { getString(it) }
+        choice(R.string.action_sort, labels, prefs.sortBy.ordinal) { i ->
+            prefs.sortBy = SortBy.entries[i]
+            reload(0)
+        }
+            .setNeutralButton(R.string.sort_reverse) { _, _ ->
+                prefs.sortReverse = !prefs.sortReverse
+                reload(0)
+            }
+            .show()
+    }
+
+    private fun showMoreMenu() {
+        val entries = mutableListOf<Pair<CharSequence, () -> Unit>>(
+            getString(R.string.action_new_folder) to { newFolder() },
+            getString(R.string.action_select) to { enterSelection(null) },
+        )
+        if (roots.size > 1) entries += getString(R.string.action_storage) to { chooseStorage() }
+        entries += getString(R.string.action_refresh_screen) to { Eink.fullRefresh(this) }
+        entries += getString(R.string.action_settings) to { showSettings() }
+        menu(null, entries)
+    }
+
+    private fun showSettings() {
+        val language = prefs.language?.let { Locales.displayName(it) } ?: getString(R.string.language_system)
+        val textSize = getString(TEXT_SIZE_LABELS[prefs.textSize.coerceIn(TEXT_SIZE_LABELS.indices)])
+        menu(
+            getString(R.string.action_settings), listOf(
+                row(R.string.settings_language, language) to { chooseLanguage() },
+                row(R.string.settings_show_hidden, onOff(prefs.showHidden)) to {
+                    prefs.showHidden = !prefs.showHidden
+                    reload()
+                },
+                row(R.string.settings_volume_keys, onOff(prefs.volumeKeysTurnPages)) to {
+                    prefs.volumeKeysTurnPages = !prefs.volumeKeysTurnPages
+                },
+                row(R.string.settings_text_size, textSize) to { chooseTextSize() },
+                row(R.string.settings_auto_refresh, refreshLabel(prefs.fullRefreshEvery)) to { chooseAutoRefresh() },
+                getString(R.string.settings_about) to { showAbout() },
+            )
+        )
+    }
+
+    private fun row(labelRes: Int, value: String) = getString(R.string.setting_row, getString(labelRes), value)
+
+    private fun onOff(on: Boolean) = getString(if (on) R.string.on else R.string.off)
+
+    private fun refreshLabel(every: Int) =
+        if (every > 0) getString(R.string.auto_refresh_every, every) else getString(R.string.auto_refresh_off)
+
+    private fun chooseLanguage() {
+        val tags = listOf<String?>(null) + Locales.SUPPORTED
+        val labels = tags.map { tag -> tag?.let { Locales.displayName(it) } ?: getString(R.string.language_system) }
+        choice(R.string.settings_language, labels, tags.indexOf(prefs.language)) { i ->
+            if (tags[i] != prefs.language) {
+                prefs.language = tags[i]
+                recreate() // the new language is applied in attachBaseContext
+            }
+        }.show()
+    }
+
+    private fun chooseTextSize() {
+        choice(R.string.settings_text_size, TEXT_SIZE_LABELS.map { getString(it) }, prefs.textSize) { i ->
+            prefs.textSize = i
+            list.textSizeLevel = i
+        }.show()
+    }
+
+    private fun chooseAutoRefresh() {
+        val labels = REFRESH_CHOICES.map { refreshLabel(it) }
+        choice(R.string.settings_auto_refresh, labels, REFRESH_CHOICES.indexOf(prefs.fullRefreshEvery)) { i ->
+            prefs.fullRefreshEvery = REFRESH_CHOICES[i]
+            pageTurns = 0
+        }.show()
+    }
+
+    @Suppress("DEPRECATION") // the flags overload only exists on Android 13+
+    private fun showAbout() {
+        val info = if (Build.VERSION.SDK_INT >= 33) {
+            packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
+        } else {
+            packageManager.getPackageInfo(packageName, 0)
+        }
+        AlertDialog.Builder(this)
+            .setMessage(getString(R.string.about_text, info.versionName.orEmpty()))
+            .setPositiveButton(R.string.action_ok, null)
+            .show()
+    }
+
+    // ---- Small helpers ----
+
+    /** Posts [block] to the main thread unless the activity is already gone. */
+    private fun onMain(block: () -> Unit) {
+        main.post { if (!isDestroyed) block() }
+    }
+
+    private fun quantity(pluralsRes: Int, n: Int) = resources.getQuantityString(pluralsRes, n, n)
+
+    private fun toast(text: CharSequence) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+
+    private companion object {
+        const val KEY_DIR = "current_dir"
+        const val REQUEST_STORAGE = 1
+        const val PROGRESS_MS = 500L
+        // Same order as SortBy.
+        val SORT_LABELS =
+            listOf(R.string.sort_by_name, R.string.sort_by_date, R.string.sort_by_size, R.string.sort_by_type)
+        val TEXT_SIZE_LABELS = listOf(R.string.text_size_normal, R.string.text_size_large, R.string.text_size_xlarge)
+        val REFRESH_CHOICES = listOf(0, 5, 10, 20)
+    }
+}
