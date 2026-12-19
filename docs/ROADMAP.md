@@ -7,8 +7,12 @@
 - [x] Sorting, hidden files, text sizes, in-app language
 - [x] SD card and USB drive detection
 - [x] Tested on a Boox Page (Android 11)
-- [ ] Zip / tar extract, zip create
-- [ ] "Open with" chooser and file details
+- [x] Zip / tar extract, zip create
+- [x] "Open with" chooser and file details
+- [x] Optional cover thumbnails (EPUB, PDF, CBZ, images)
+- [x] Storage usage overview
+- [x] Wi-Fi transfer from a browser (server tested on a desktop; not yet end to end on a device)
+- [ ] Test SD card and USB drive on a real device
 - [ ] Choose a license, first GitHub release
 
 ## 0.2 — reader comforts
@@ -20,16 +24,12 @@
 - [ ] Jump to a page / jump by first letter in long folders
 
 ## 0.3 — getting books onto the device
-These need the network permission. It will be used only on the local network and only
-when the user starts a transfer.
-- [ ] Wi-Fi transfer: upload from a computer's browser
+These use the network permission, only on the local network and only when the user starts it.
 - [ ] Calibre: browse a Calibre content server (OPDS) and download books
 - [ ] Calibre wireless device connection ("Connect/share → wireless device")
 
 ## Later
-- [ ] Optional 1-bit dithered cover thumbnails
 - [ ] Browse inside zip / epub without extracting
 - [ ] SMB / FTP / WebDAV
-- [ ] Storage usage overview
 - [ ] 7z and rar (needs a library; only if it can stay small)
 - [ ] F-Droid release

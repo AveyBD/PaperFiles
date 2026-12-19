@@ -1,23 +1,33 @@
 # Architecture
 
-One activity, one custom-drawn list view, a few small helpers. No libraries.
+A main activity with a custom-drawn list view, two small side screens, and a few helpers. No libraries.
 
 ```
 com.dhiye.paperfiles
 ├── ui/
-│   ├── MainActivity.kt     the only screen: bars, navigation, dialogs, file actions
-│   └── PagedListView.kt    draws one page of rows straight onto the canvas
+│   ├── MainActivity.kt      the file manager: bars, navigation, dialogs, file actions
+│   ├── PagedListView.kt     draws one page of file rows straight onto the canvas
+│   ├── TransferActivity.kt  Wi-Fi transfer screen (address, PIN, status)
+│   ├── StorageActivity.kt   storage usage screen
+│   └── UsageListView.kt     custom-drawn paged rows with size bars
 ├── fs/
-│   ├── FileItem.kt         one folder entry; size/date are read lazily
-│   ├── Sorting.kt          SortBy + comparator (folders first, natural name order)
-│   ├── FileTypes.kt        extension -> icon and MIME type
-│   ├── FileOps.kt          blocking copy / move / delete / unique names / validation
-│   └── FileShareProvider.kt  content:// URIs for opening files in other apps
-├── eink/Eink.kt            full-screen refresh (vendor APIs can be added here)
+│   ├── FileItem.kt          one folder entry; size/date are read lazily
+│   ├── Sorting.kt           SortBy + comparator (folders first, natural name order)
+│   ├── FileTypes.kt         extension -> icon and MIME type
+│   ├── FileOps.kt           blocking copy / move / delete / unique names / validation
+│   ├── Archives.kt          zip, tar, gzip extraction and zip creation
+│   ├── Thumbnails.kt        cover extraction, e-ink dithering, memory + disk cache
+│   ├── DiskUsage.kt         one-pass folder size tree for the storage screen
+│   └── FileShareProvider.kt content:// URIs for opening files in other apps
+├── net/TransferServer.kt    small HTTP server for Wi-Fi transfer (no Android imports)
+├── eink/Eink.kt             full-screen refresh (vendor APIs can be added here)
 └── util/
-    ├── Prefs.kt            SharedPreferences wrapper
-    └── Locales.kt          in-app language override
+    ├── Prefs.kt             SharedPreferences wrapper
+    └── Locales.kt           in-app language override
 ```
+
+`Archives`, `DiskUsage`, `TransferServer`, `FileOps` and `Sorting` use no Android classes, so
+they can be compiled and tested on a desktop JVM.
 
 ## Why a custom-drawn list
 
@@ -52,6 +62,7 @@ class PagedListView(context: Context, attrs: AttributeSet? = null) : View(contex
     fun prevPage(): Boolean
     fun goToPage(page: Int)                       // clamped
     fun refresh()                                 // redraw after selection changed
+    var thumbnails: Thumbnails?                   // null = type icons only
 }
 ```
 
@@ -81,3 +92,22 @@ fling both turn pages. There is no pressed-state highlight: it would cost an ext
 
 `Locales.wrap()` is applied in `attachBaseContext`. Changing the language stores the tag and
 recreates the activity. `Locale.setDefault` is updated so dates, sizes and digits follow.
+
+## Page keys and focus
+
+Both list views keep input focus from the moment they are attached. Without that, Android uses
+the first page-key press only to leave touch mode and give focus to some view, and the first
+page turn is lost.
+
+## Wi-Fi transfer
+
+`TransferServer` is a plain `ServerSocket` HTTP server that lives only while `TransferActivity`
+is on screen. It serves one folder: every requested path is resolved against that root and
+refused unless its canonical path stays inside it. Access needs a 4-digit PIN (five wrong tries
+lock it for 30 seconds), which sets a `SameSite=Strict`, `HttpOnly` session cookie. Uploads are
+streamed to a temporary file and renamed when complete; existing files are never overwritten.
+
+## Cover thumbnails
+
+`Thumbnails` loads all covers of a page on one background thread and reports back once, so a
+page costs at most one extra screen refresh. Results (including failures) are cached on disk.

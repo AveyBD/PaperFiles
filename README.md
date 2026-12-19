@@ -1,59 +1,109 @@
 # PaperFiles
 
-A fast, tiny file manager made for **e-ink** Android devices (Onyx Boox, Meebook, Bigme, Hisense and friends).
+**A fast, tiny file manager made for e-ink Android readers** — Onyx Boox, Meebook, Bigme, Hisense and friends.
 
 Ordinary file managers are designed for phones: they scroll, animate, fade and use colour.
-On an e-ink screen all of that turns into ghosting, flicker and lag. PaperFiles is built the other way round.
+On an e-ink screen all of that turns into ghosting, flicker and lag. PaperFiles is built the
+other way round: every screen is a still page, drawn once.
 
-## Principles
+<p>
+  <img src="docs/screenshots/list.png" width="48%" alt="A folder shown as one page of rows" />
+  <img src="docs/screenshots/selection.png" width="48%" alt="Selecting files: selected rows are inverted" />
+</p>
 
-- **Pages, not scrolling.** A folder is shown one page at a time. One page turn = one clean screen refresh.
-- **Hardware page buttons work.** Page-turn keys (and optionally the volume keys) flip pages.
-- **Pure black and white.** No greys, no colour, no shadows. Selection is shown by inverting the row.
+*Screenshots from an Onyx Boox Page, with the interface in Bengali.*
+
+## Why it feels fast on e-ink
+
+- **Pages, not scrolling.** A folder is shown one page at a time. One page turn is one clean refresh.
+- **Hardware page buttons work**, and so can the volume keys. Swipes turn pages too.
+- **Pure black and white.** No greys, no colour, no shadows. A selected row is simply inverted.
 - **No animation at all.** No ripples, fades or transitions.
-- **Light on slow CPUs.** No AndroidX, no third-party libraries. The list is a single custom-drawn view.
-- **Small.** The release APK is well under 1 MB.
-- **Every language welcome.** All text lives in string resources; right-to-left layouts are supported.
-- **Private.** No network permission, no analytics, no ads.
+- **Light on slow CPUs.** The list is one custom-drawn view, not hundreds of widgets.
+- **No libraries.** Only the Android framework: no AndroidX, no third-party code.
+- **Small.** The release APK is about 135 KB.
 
 ## Features
 
-- Browse internal storage, SD cards and USB drives
-- Open files in your reader or any other app
+**Browse and manage**
+- Internal storage, SD cards and USB drives, picked up as they are inserted
 - Copy, move, rename, delete, new folder, multi-select
-- Sort by name (natural order), date, size or type
+- Sort by name (natural order: *Chapter 2* before *Chapter 10*), date, size or type
+- File details, including the full size of a folder
 - Hidden files toggle, three text sizes
-- Manual and automatic full-screen refresh to clear ghosting
-- In-app language switch (English, বাংলা; more are easy to add)
 
-Planned: bookmarks and recent files, search, Wi-Fi transfer from a computer, zip support, cover thumbnails.
-See [docs/ROADMAP.md](docs/ROADMAP.md).
+**Books**
+- Open a file in your default reader, or choose one with **Open with** (NeoReader, KOReader, …).
+  Readers such as KOReader receive the real file location, so reading progress stays next to the book.
+- Optional **cover thumbnails** for EPUB, PDF, CBZ and images, dithered to 16 grey levels for e-ink
+
+**Archives**
+- Extract zip, cbz, tar, tar.gz and gz; create zip files
+- Names in any language survive, and an archive can never write outside the folder you chose
+
+**Wi-Fi transfer**
+- Turn it on, open the address shown on the reader in any browser on the same network, enter
+  the PIN, and drag books across. No cable, no account, no cloud.
+
+**Storage usage**
+- See how full each volume is and which folders take the space; tap to drill down
+
+**Languages**
+- English and বাংলা (Bengali), switchable inside the app. Right-to-left layouts are supported.
+  [Adding a language](CONTRIBUTING.md#adding-a-language) takes one file.
+
+**Screen care**
+- A manual "Refresh screen" action, and an optional automatic full refresh every few page turns
+  to clear ghosting
+
+## Privacy
+
+No ads, no analytics, no accounts. The network permission exists only for Wi-Fi transfer: a small
+web server on your local network that runs only while you keep that screen open, protected by a
+PIN. PaperFiles never contacts the internet.
+
+## Install
+
+Requires Android 8.0 or newer. Releases will be published on the
+[Releases page](https://github.com/AveyBD/PaperFiles/releases); until then, build it yourself.
+
+On first start PaperFiles asks for "All files access", which a file manager needs to see your files.
+
+**Onyx Boox note:** Boox may "freeze" newly installed apps. If PaperFiles does not open, long-press
+its icon in the Apps screen and turn freezing off.
 
 ## Build
 
-Requirements: JDK 17 and the Android SDK (platform 36).
+You need JDK 17 and the Android SDK (platform 36).
 
 ```bash
 ./gradlew assembleDebug
 ```
 
-The APK is written to `app/build/outputs/apk/debug/`. Install it with:
-
 ```bash
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Requires Android 8.0 or newer.
+## Status
+
+PaperFiles is new. Day-to-day features are tested on an Onyx Boox Page (Android 11).
+Not yet tested on a real device: Wi-Fi transfer end to end, SD cards and USB drives, and
+devices other than the Boox Page. Please [report](https://github.com/AveyBD/PaperFiles/issues)
+what you find on your reader.
+
+What is planned next (bookmarks, search, Calibre, native Boox refresh modes) is in the
+[roadmap](docs/ROADMAP.md).
 
 ## Contributing
 
-Translations, bug reports and code are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first;
-it explains the e-ink rules every change has to follow, and how to add a language.
+Translations, bug reports and code are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first:
+it explains the e-ink rules every change has to follow. The code is described in
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Credits
 
 Icons are from [Lucide](https://lucide.dev) (ISC license), converted to Android vector drawables
-with a slightly heavier stroke for e-ink. See `third_party/lucide/LICENSE`.
+with a slightly heavier stroke for e-ink. See [third_party/lucide/LICENSE](third_party/lucide/LICENSE).
 
 ## License
 
