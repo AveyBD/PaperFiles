@@ -107,4 +107,8 @@ with a slightly heavier stroke for e-ink. See [third_party/lucide/LICENSE](third
 
 ## License
 
-To be decided before the first release.
+PaperFiles is free software, licensed under the [GNU General Public License v3.0](LICENSE).
+You may use, study, share and change it; if you distribute a changed version, it must stay
+under the same license.
+
+Copyright © 2026 PaperFiles contributors.

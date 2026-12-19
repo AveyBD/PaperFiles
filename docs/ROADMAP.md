@@ -13,7 +13,8 @@
 - [x] Storage usage overview
 - [x] Wi-Fi transfer from a browser (server tested on a desktop; not yet end to end on a device)
 - [ ] Test SD card and USB drive on a real device
-- [ ] Choose a license, first GitHub release
+- [x] License: GPL-3.0
+- [ ] First GitHub release
 
 ## 0.2 — reader comforts
 - [ ] Bookmarked folders and recent files
