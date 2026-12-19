@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ওয়াই-ফাই ট্রান্সফার স্ক্রিন। -->
+<resources>
+    <string name="transfer_title">ওয়াই-ফাই ট্রান্সফার</string>
+    <string name="transfer_back">পেছনে</string>
+    <string name="transfer_hint">একই ওয়াই-ফাইয়ে থাকা কম্পিউটার বা ফোনের ব্রাউজারে এই ঠিকানাটি খুলুন:</string>
+    <string name="transfer_pin_label">পিন</string>
+    <string name="transfer_folder">ফাইল রাখা হবে: %1$s</string>
+    <string name="transfer_waiting">ফাইলের অপেক্ষায় আছি। এই স্ক্রিন থেকে বেরিয়ে গেলে ট্রান্সফার বন্ধ হয়ে যাবে।</string>
+    <plurals name="transfer_received">
+        <item quantity="one">%1$dটি ফাইল এসেছে। সর্বশেষ: %2$s</item>
+        <item quantity="other">%1$dটি ফাইল এসেছে। সর্বশেষ: %2$s</item>
+    </plurals>
+    <string name="transfer_no_wifi">ওয়াই-ফাই সংযোগ নেই। রিডারটি ওয়াই-ফাইয়ে যুক্ত করুন, তখন ঠিকানাটি এখানে দেখা যাবে।</string>
+    <string name="transfer_failed">ট্রান্সফার চালু করা গেল না। স্ক্রিনটি বন্ধ করে আবার চেষ্টা করুন।</string>
+</resources>

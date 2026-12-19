@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Wi-Fi transfer screen. -->
+<resources>
+    <string name="transfer_title">Wi-Fi transfer</string>
+    <string name="transfer_back">Back</string>
+    <string name="transfer_hint">On a computer or phone on the same Wi-Fi, open this address in a web browser:</string>
+    <string name="transfer_pin_label">PIN</string>
+    <string name="transfer_folder">Files are saved in: %1$s</string>
+    <string name="transfer_waiting">Waiting for files. Leaving this screen stops the transfer.</string>
+    <plurals name="transfer_received">
+        <item quantity="one">%1$d file received. Last: %2$s</item>
+        <item quantity="other">%1$d files received. Last: %2$s</item>
+    </plurals>
+    <string name="transfer_no_wifi">Not connected to Wi-Fi. Connect the reader to Wi-Fi and the address will appear here.</string>
+    <string name="transfer_failed">Could not start the transfer. Close this screen and try again.</string>
+</resources>
