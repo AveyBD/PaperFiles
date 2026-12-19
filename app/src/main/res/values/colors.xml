@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Only two colours exist on this screen. -->
+    <color name="ink">#FF000000</color>
+    <color name="paper">#FFFFFFFF</color>
+</resources>

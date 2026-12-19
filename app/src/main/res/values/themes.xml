@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Pure black on pure white, no animations, no ripples, no shadows.
+      Every one of those costs an e-ink refresh and leaves ghosting.
+    -->
+    <style name="Theme.PaperFiles" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:colorBackground">@color/paper</item>
+        <item name="android:colorPrimary">@color/paper</item>
+        <item name="android:colorPrimaryDark">@color/paper</item>
+        <item name="android:colorAccent">@color/ink</item>
+        <item name="android:colorControlNormal">@color/ink</item>
+        <item name="android:colorControlActivated">@color/ink</item>
+        <item name="android:colorControlHighlight">@android:color/transparent</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/ink</item>
+        <item name="android:textColorHint">@color/ink</item>
+        <item name="android:statusBarColor">@color/paper</item>
+        <item name="android:navigationBarColor">@color/paper</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowContentTransitions">false</item>
+        <item name="android:windowActivityTransitions">false</item>
+        <item name="android:alertDialogTheme">@style/Theme.PaperFiles.Dialog</item>
+        <item name="android:popupMenuStyle">@style/PaperFiles.PopupMenu</item>
+        <item name="android:popupAnimationStyle">@null</item>
+        <item name="android:overScrollMode">never</item>
+    </style>
+
+    <style name="Theme.PaperFiles.Dialog" parent="android:Theme.Material.Light.Dialog.Alert">
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowBackground">@drawable/dialog_frame</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:colorAccent">@color/ink</item>
+        <item name="android:colorControlNormal">@color/ink</item>
+        <item name="android:colorControlActivated">@color/ink</item>
+        <item name="android:colorControlHighlight">@android:color/transparent</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/ink</item>
+        <item name="android:textColorAlertDialogListItem">@color/ink</item>
+        <item name="android:buttonBarButtonStyle">@style/PaperFiles.DialogButton</item>
+        <item name="android:windowElevation">0dp</item>
+    </style>
+
+    <!-- Empty root so the dotted PaperFiles.* widget styles below have a parent. -->
+    <style name="PaperFiles" />
+
+    <style name="PaperFiles.DialogButton" parent="android:Widget.Material.Button.Borderless">
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="PaperFiles.PopupMenu" parent="android:Widget.Material.Light.PopupMenu">
+        <item name="android:popupBackground">@drawable/dialog_frame</item>
+        <item name="android:popupElevation">0dp</item>
+        <item name="android:popupAnimationStyle">@null</item>
+        <item name="android:popupEnterTransition">@null</item>
+        <item name="android:popupExitTransition">@null</item>
+    </style>
+
+    <style name="PaperFiles.BarButton">
+        <item name="android:layout_width">@dimen/bar_height</item>
+        <item name="android:layout_height">@dimen/bar_height</item>
+        <item name="android:padding">14dp</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:background">@null</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+</resources>
