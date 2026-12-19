@@ -165,11 +165,20 @@ class PagedListView @JvmOverloads constructor(context: Context, attrs: Attribute
     init {
         // Focusable so hardware page keys reach the activity; we never consume key events here.
         isFocusable = true
+        // Hold focus from the start. Otherwise Android swallows the first page-key press just
+        // to leave touch mode and hand focus to some view, and the first page turn is lost.
+        isFocusableInTouchMode = true
+        defaultFocusHighlightEnabled = false // a focus tint would be a grey smear on e-ink
         fillPaint.style = Paint.Style.FILL
         namePaint.color = ink
         detailPaint.color = ink
         emptyPaint.color = ink
         applyTextSizes()
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        requestFocus()
     }
 
     fun setItems(items: List<FileItem>, page: Int = 0) {
