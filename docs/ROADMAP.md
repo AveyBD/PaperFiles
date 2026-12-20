@@ -11,7 +11,7 @@
 - [x] "Open with" chooser and file details
 - [x] Optional cover thumbnails (EPUB, PDF, CBZ, images)
 - [x] Storage usage overview
-- [x] Wi-Fi transfer from a browser (server tested on a desktop; not yet end to end on a device)
+- [x] Wi-Fi transfer from a browser
 - [ ] Test SD card and USB drive on a real device
 - [x] License: GPL-3.0
 - [ ] First GitHub release

@@ -87,7 +87,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ## Status
 
 PaperFiles is new. Day-to-day features are tested on an Onyx Boox Page (Android 11).
-Not yet tested on a real device: Wi-Fi transfer end to end, SD cards and USB drives, and
+Not yet tested on a real device: SD cards and USB drives, and
 devices other than the Boox Page. Please [report](https://github.com/AveyBD/PaperFiles/issues)
 what you find on your reader.
 
