@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Places screen: bookmarks and recent files (PlacesActivity). -->
+<resources>
+    <string name="places_title">Places</string>
+    <string name="places_bookmarks">Bookmarks</string>
+    <string name="places_recent">Recent</string>
+    <!-- Top-bar star button, for the folder the user came from. -->
+    <string name="places_bookmark_folder">Bookmark this folder</string>
+    <string name="places_unbookmark_folder">Remove this folder from bookmarks</string>
+    <string name="places_add_bookmark">Add to bookmarks</string>
+    <string name="places_remove_bookmark">Remove from bookmarks</string>
+    <string name="places_remove_recent">Remove from recent</string>
+    <string name="places_clear_recent">Clear recent</string>
+    <string name="places_remove">Remove</string>
+    <!-- Shown under the Bookmarks header while there are none but there are recent files. -->
+    <string name="places_no_bookmarks">Tap the star at the top to bookmark a folder</string>
+    <string name="places_empty">No bookmarks or recent files yet.\n\nOpen a folder, come here and tap the star at the top to bookmark it. Files you open in PaperFiles are listed here too.</string>
+    <!-- Second line of an entry that cannot be found. %1$s is its folder, e.g. "Internal storage/Books". -->
+    <string name="places_missing_detail">Not found · %1$s</string>
+    <!-- %1$s is the name of the file or folder. -->
+    <string name="places_missing_message">“%1$s” cannot be found. It may be on a memory card that is not inserted, or it was moved or deleted outside PaperFiles.</string>
+</resources>

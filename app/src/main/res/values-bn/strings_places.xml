@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- প্লেসেস: বুকমার্ক ও সাম্প্রতিক ফাইল (PlacesActivity) -->
+<resources>
+    <string name="places_title">প্রিয় জায়গা</string>
+    <string name="places_bookmarks">বুকমার্ক</string>
+    <string name="places_recent">সাম্প্রতিক</string>
+    <string name="places_bookmark_folder">এই ফোল্ডারটি বুকমার্ক করুন</string>
+    <string name="places_unbookmark_folder">এই ফোল্ডারটি বুকমার্ক থেকে সরান</string>
+    <string name="places_add_bookmark">বুকমার্কে যোগ করুন</string>
+    <string name="places_remove_bookmark">বুকমার্ক থেকে সরান</string>
+    <string name="places_remove_recent">সাম্প্রতিক থেকে সরান</string>
+    <string name="places_clear_recent">সাম্প্রতিক তালিকা মুছুন</string>
+    <string name="places_remove">সরান</string>
+    <string name="places_no_bookmarks">ফোল্ডার বুকমার্ক করতে ওপরের তারাটিতে চাপুন</string>
+    <string name="places_empty">এখনও কোনো বুকমার্ক বা সাম্প্রতিক ফাইল নেই।\n\nএকটি ফোল্ডার খুলে এখানে আসুন, তারপর ওপরের তারাটিতে চেপে সেটি বুকমার্ক করুন। PaperFiles থেকে খোলা ফাইলগুলোও এখানে দেখা যাবে।</string>
+    <string name="places_missing_detail">পাওয়া যাচ্ছে না · %1$s</string>
+    <string name="places_missing_message">“%1$s” পাওয়া যাচ্ছে না। এটি হয়তো এমন মেমরি কার্ডে আছে যা এখন লাগানো নেই, অথবা PaperFiles-এর বাইরে সরানো বা মোছা হয়েছে।</string>
+</resources>

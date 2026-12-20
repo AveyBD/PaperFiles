@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Places: top bar (back, title, star for the folder the user came from, more), the paged list of
+  bookmarks and recent files drawn by PlacesListView, pager bar. Nothing scrolls or animates.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/paper"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <!-- Top bar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/bar_height"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/btn_back"
+            style="@style/PaperFiles.BarButton"
+            android:contentDescription="@string/action_back"
+            android:src="@drawable/ic_back" />
+
+        <TextView
+            android:id="@+id/title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingEnd="8dp"
+            android:text="@string/places_title"
+            android:textColor="@color/ink"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <!-- Bookmarks the folder the user came from; drawn inverted while it is bookmarked. -->
+        <ImageButton
+            android:id="@+id/btn_star"
+            style="@style/PaperFiles.BarButton"
+            android:contentDescription="@string/places_bookmark_folder"
+            android:src="@drawable/ic_star"
+            android:visibility="gone" />
+
+        <ImageButton
+            android:id="@+id/btn_more"
+            style="@style/PaperFiles.BarButton"
+            android:contentDescription="@string/action_more"
+            android:src="@drawable/ic_more" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/rule"
+        android:background="@color/ink" />
+
+    <com.dhiye.paperfiles.ui.PlacesListView
+        android:id="@+id/list"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/rule"
+        android:background="@color/ink" />
+
+    <!-- Pager bar, the same as on the main screen. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/bar_height"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/btn_prev"
+            style="@style/PaperFiles.BarButton"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:contentDescription="@string/action_page_prev"
+            android:src="@drawable/ic_page_prev" />
+
+        <TextView
+            android:id="@+id/page_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:minWidth="96dp"
+            android:textColor="@color/ink"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <ImageButton
+            android:id="@+id/btn_next"
+            style="@style/PaperFiles.BarButton"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:contentDescription="@string/action_page_next"
+            android:src="@drawable/ic_page_next" />
+    </LinearLayout>
+</LinearLayout>
