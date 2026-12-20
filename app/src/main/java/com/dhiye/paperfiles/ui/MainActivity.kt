@@ -772,6 +772,7 @@ class MainActivity : Activity(), PagedListView.Listener {
         )
         if (roots.size > 1) entries += getString(R.string.action_storage) to { chooseStorage() }
         entries += getString(R.string.action_wifi_transfer) to { openScreen(TransferActivity::class.java, REQUEST_TRANSFER) }
+        entries += getString(R.string.action_calibre_library) to { openScreen(CalibreLibraryActivity::class.java, REQUEST_TRANSFER) }
         entries += getString(R.string.action_storage_usage) to { openScreen(StorageActivity::class.java, REQUEST_USAGE) }
         entries += getString(R.string.action_refresh_screen) to { Eink.fullRefresh(this) }
         entries += getString(R.string.action_settings) to { showSettings() }

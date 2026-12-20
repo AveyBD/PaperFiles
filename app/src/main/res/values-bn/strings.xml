@@ -35,6 +35,7 @@
     <string name="action_select_all">সব বাছাই</string>
     <string name="action_refresh_screen">স্ক্রিন রিফ্রেশ</string>
     <string name="action_wifi_transfer">ওয়াই-ফাই ট্রান্সফার</string>
+    <string name="action_calibre_library">Calibre লাইব্রেরি</string>
     <string name="action_storage_usage">স্টোরেজের হিসাব</string>
     <string name="action_settings">সেটিংস</string>
     <string name="action_storage">স্টোরেজ</string>
