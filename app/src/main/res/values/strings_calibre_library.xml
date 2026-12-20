@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Calibre library screen (CalibreLibraryActivity): browse a Calibre content server and download books. -->
+<resources>
+    <string name="calibre_lib_title">Calibre library</string>
+    <string name="calibre_lib_search">Search</string>
+    <string name="calibre_lib_search_hint">Title, author or a Calibre search</string>
+    <string name="calibre_lib_clear_search">Clear search</string>
+    <!-- Shown above the list while a search is active. %1$s is the number of books, %2$s the search text. -->
+    <plurals name="calibre_lib_search_count">
+        <item quantity="one">“%2$s”: %1$s book</item>
+        <item quantity="other">“%2$s”: %1$s books</item>
+    </plurals>
+
+    <!-- The info line when no search is active. %1$s is a formatted number. -->
+    <plurals name="calibre_lib_book_count">
+        <item quantity="one">%1$s book</item>
+        <item quantity="other">%1$s books</item>
+    </plurals>
+
+    <!-- Sort -->
+    <string name="calibre_lib_sort_added">Date added (newest first)</string>
+    <string name="calibre_lib_sort_title">Title</string>
+    <string name="calibre_lib_sort_author">Author</string>
+
+    <!-- More menu -->
+    <string name="calibre_lib_server">Server address</string>
+    <string name="calibre_lib_choose_library">Choose library</string>
+    <string name="calibre_lib_reload">Reload</string>
+    <string name="calibre_lib_sign_out">Forget password</string>
+
+    <!-- Connecting -->
+    <string name="calibre_lib_address_title">Calibre content server</string>
+    <string name="calibre_lib_address_help">On the computer, open Calibre and choose Connect/share, then Start Content server. Type the address it shows, for example 192.168.1.14:8080.</string>
+    <string name="calibre_lib_address_hint">192.168.1.14:8080</string>
+    <string name="calibre_lib_address_invalid">That is not an address. Type it like 192.168.1.14:8080.</string>
+    <string name="calibre_lib_connect">Connect</string>
+    <string name="calibre_lib_find">Find on network</string>
+    <string name="calibre_lib_finding">Looking for Calibre on this Wi-Fi…</string>
+    <string name="calibre_lib_found_title">Calibre servers on this Wi-Fi</string>
+    <string name="calibre_lib_none_found">No Calibre server was found on this Wi-Fi. Type its address instead.</string>
+    <!-- A server found on the network: %1$s its name, %2$s its address. -->
+    <string name="calibre_lib_found_item">%1$s\n%2$s</string>
+    <string name="calibre_lib_connecting">Connecting to %1$s…</string>
+    <string name="calibre_lib_loading">Loading…</string>
+    <string name="calibre_lib_not_connected">Not connected to a Calibre library.</string>
+    <string name="calibre_lib_try_again">Try again</string>
+
+    <!-- Signing in -->
+    <string name="calibre_lib_login_title">Sign in to Calibre</string>
+    <string name="calibre_lib_login_help">This Calibre server needs a user name and password.</string>
+    <string name="calibre_lib_username">User name</string>
+    <string name="calibre_lib_password">Password</string>
+    <string name="calibre_lib_sign_in">Sign in</string>
+
+    <!-- Errors -->
+    <string name="calibre_lib_err_unreachable">Cannot reach the Calibre server at %1$s. Check that the content server is running in Calibre and that the reader and the computer are on the same Wi-Fi.</string>
+    <string name="calibre_lib_err_not_calibre">%1$s answered, but it is not a Calibre content server.</string>
+    <string name="calibre_lib_err_wrong_password">Wrong user name or password.</string>
+    <string name="calibre_lib_err_forbidden">The Calibre server refused access. Check this user’s permissions in Calibre. After many wrong passwords the server may also block the reader for a while.</string>
+    <string name="calibre_lib_err_no_libraries">The Calibre server has no libraries to share.</string>
+    <string name="calibre_lib_err_bad_search">Calibre could not understand this search.</string>
+    <string name="calibre_lib_err_not_found">This book or file is no longer in the Calibre library.</string>
+    <string name="calibre_lib_err_server">The Calibre server answered with an error (%1$d).</string>
+    <string name="calibre_lib_err_no_space">Not enough free space for this book.</string>
+    <string name="calibre_lib_err_interrupted">The connection was lost during the download.</string>
+    <string name="calibre_lib_err_write">The book could not be saved in this folder.</string>
+
+    <!-- List -->
+    <string name="calibre_lib_empty">This library has no books</string>
+    <string name="calibre_lib_no_results">No books match this search</string>
+    <!-- Second line of a book row: authors · formats · size, e.g. "Jane Austen · EPUB, PDF · 1.2 MB". -->
+    <string name="calibre_lib_row_details">%1$s · %2$s · %3$s</string>
+    <!-- Second line of a book row when the size is unknown: authors · formats. -->
+    <string name="calibre_lib_row_details_no_size">%1$s · %2$s</string>
+    <string name="calibre_lib_no_files">no files</string>
+
+    <!-- Downloading -->
+    <string name="calibre_lib_download_as">Download as</string>
+    <!-- A format choice: format name and its size, e.g. "PDF · 3.4 MB". -->
+    <string name="calibre_lib_format_size">%1$s · %2$s</string>
+    <string name="calibre_lib_book_has_no_files">This book has no files to download.</string>
+    <string name="calibre_lib_already">You already downloaded this book. Download it again?</string>
+    <string name="calibre_lib_download_again">Download again</string>
+    <!-- %1$s book title, %2$s bytes so far, %3$s total, e.g. "Emma: 1.2 MB of 3.4 MB". -->
+    <string name="calibre_lib_progress">Downloading “%1$s”: %2$s of %3$s</string>
+    <string name="calibre_lib_progress_unknown">Downloading “%1$s”: %2$s</string>
+    <!-- %1$s is the number of books still waiting. -->
+    <plurals name="calibre_lib_waiting">
+        <item quantity="one">%1$s more book waiting</item>
+        <item quantity="other">%1$s more books waiting</item>
+    </plurals>
+    <string name="calibre_lib_saved">Saved: %1$s</string>
+    <string name="calibre_lib_cancelled">Download cancelled</string>
+    <string name="calibre_lib_cancel_download">Cancel download</string>
+    <!-- %1$s is the book title, %2$s the reason. -->
+    <string name="calibre_lib_failed">“%1$s” was not downloaded. %2$s</string>
+</resources>

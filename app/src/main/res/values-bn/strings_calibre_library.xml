@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Calibre library screen (CalibreLibraryActivity): browse a Calibre content server and download books. -->
+<resources>
+    <string name="calibre_lib_title">ক্যালিবার লাইব্রেরি</string>
+    <string name="calibre_lib_search">খুঁজুন</string>
+    <string name="calibre_lib_search_hint">বইয়ের নাম, লেখক বা ক্যালিবারের সার্চ</string>
+    <string name="calibre_lib_clear_search">খোঁজা বাতিল করুন</string>
+    <plurals name="calibre_lib_search_count">
+        <item quantity="one">“%2$s”: %1$sটি বই</item>
+        <item quantity="other">“%2$s”: %1$sটি বই</item>
+    </plurals>
+
+    <!-- The info line when no search is active. %1$s is a formatted number. -->
+    <plurals name="calibre_lib_book_count">
+        <item quantity="one">%1$sটি বই</item>
+        <item quantity="other">%1$sটি বই</item>
+    </plurals>
+
+    <!-- Sort -->
+    <string name="calibre_lib_sort_added">যোগ করার তারিখ (নতুন আগে)</string>
+    <string name="calibre_lib_sort_title">বইয়ের নাম</string>
+    <string name="calibre_lib_sort_author">লেখক</string>
+
+    <!-- More menu -->
+    <string name="calibre_lib_server">সার্ভারের ঠিকানা</string>
+    <string name="calibre_lib_choose_library">লাইব্রেরি বেছে নিন</string>
+    <string name="calibre_lib_reload">আবার লোড করুন</string>
+    <string name="calibre_lib_sign_out">পাসওয়ার্ড মুছে ফেলুন</string>
+
+    <!-- Connecting -->
+    <string name="calibre_lib_address_title">ক্যালিবার কনটেন্ট সার্ভার</string>
+    <string name="calibre_lib_address_help">কম্পিউটারে ক্যালিবার খুলে Connect/share থেকে Start Content server বেছে নিন। তারপর যে ঠিকানা দেখায় সেটি লিখুন, যেমন 192.168.1.14:8080।</string>
+    <string name="calibre_lib_address_hint">192.168.1.14:8080</string>
+    <string name="calibre_lib_address_invalid">এটি ঠিকানা নয়। 192.168.1.14:8080 এর মতো করে লিখুন।</string>
+    <string name="calibre_lib_connect">সংযোগ করুন</string>
+    <string name="calibre_lib_find">নেটওয়ার্কে খুঁজুন</string>
+    <string name="calibre_lib_finding">এই ওয়াই-ফাইতে ক্যালিবার খোঁজা হচ্ছে…</string>
+    <string name="calibre_lib_found_title">এই ওয়াই-ফাইতে ক্যালিবার সার্ভার</string>
+    <string name="calibre_lib_none_found">এই ওয়াই-ফাইতে কোনো ক্যালিবার সার্ভার পাওয়া যায়নি। এর বদলে ঠিকানাটি লিখুন।</string>
+    <string name="calibre_lib_found_item">%1$s\n%2$s</string>
+    <string name="calibre_lib_connecting">%1$s এর সাথে সংযোগ করা হচ্ছে…</string>
+    <string name="calibre_lib_loading">লোড হচ্ছে…</string>
+    <string name="calibre_lib_not_connected">কোনো ক্যালিবার লাইব্রেরির সাথে সংযোগ নেই।</string>
+    <string name="calibre_lib_try_again">আবার চেষ্টা করুন</string>
+
+    <!-- Signing in -->
+    <string name="calibre_lib_login_title">ক্যালিবারে সাইন ইন করুন</string>
+    <string name="calibre_lib_login_help">এই ক্যালিবার সার্ভারে ইউজার নেম ও পাসওয়ার্ড লাগে।</string>
+    <string name="calibre_lib_username">ইউজার নেম</string>
+    <string name="calibre_lib_password">পাসওয়ার্ড</string>
+    <string name="calibre_lib_sign_in">সাইন ইন</string>
+
+    <!-- Errors -->
+    <string name="calibre_lib_err_unreachable">%1$s ঠিকানায় ক্যালিবার সার্ভারে পৌঁছানো যাচ্ছে না। ক্যালিবারে কনটেন্ট সার্ভার চালু আছে কি না এবং রিডার ও কম্পিউটার একই ওয়াই-ফাইতে আছে কি না দেখুন।</string>
+    <string name="calibre_lib_err_not_calibre">%1$s সাড়া দিয়েছে, কিন্তু এটি ক্যালিবার কনটেন্ট সার্ভার নয়।</string>
+    <string name="calibre_lib_err_wrong_password">ইউজার নেম বা পাসওয়ার্ড ভুল।</string>
+    <string name="calibre_lib_err_forbidden">ক্যালিবার সার্ভার প্রবেশ করতে দেয়নি। ক্যালিবারে এই ইউজারের অনুমতি দেখুন। অনেকবার ভুল পাসওয়ার্ড দিলে সার্ভার কিছুক্ষণের জন্য রিডারকে আটকে দিতে পারে।</string>
+    <string name="calibre_lib_err_no_libraries">ক্যালিবার সার্ভারে শেয়ার করার মতো কোনো লাইব্রেরি নেই।</string>
+    <string name="calibre_lib_err_bad_search">ক্যালিবার এই সার্চটি বুঝতে পারেনি।</string>
+    <string name="calibre_lib_err_not_found">এই বই বা ফাইলটি আর ক্যালিবার লাইব্রেরিতে নেই।</string>
+    <string name="calibre_lib_err_server">ক্যালিবার সার্ভার একটি ত্রুটি জানিয়েছে (%1$d)।</string>
+    <string name="calibre_lib_err_no_space">এই বইয়ের জন্য যথেষ্ট খালি জায়গা নেই।</string>
+    <string name="calibre_lib_err_interrupted">ডাউনলোডের সময় সংযোগ বিচ্ছিন্ন হয়ে গেছে।</string>
+    <string name="calibre_lib_err_write">বইটি এই ফোল্ডারে সেভ করা যায়নি।</string>
+
+    <!-- List -->
+    <string name="calibre_lib_empty">এই লাইব্রেরিতে কোনো বই নেই</string>
+    <string name="calibre_lib_no_results">এই সার্চে কোনো বই মেলেনি</string>
+    <string name="calibre_lib_row_details">%1$s · %2$s · %3$s</string>
+    <string name="calibre_lib_row_details_no_size">%1$s · %2$s</string>
+    <string name="calibre_lib_no_files">কোনো ফাইল নেই</string>
+
+    <!-- Downloading -->
+    <string name="calibre_lib_download_as">যে ফরম্যাটে ডাউনলোড করবেন</string>
+    <string name="calibre_lib_format_size">%1$s · %2$s</string>
+    <string name="calibre_lib_book_has_no_files">এই বইয়ের ডাউনলোড করার মতো কোনো ফাইল নেই।</string>
+    <string name="calibre_lib_already">এই বইটি আপনি আগেই ডাউনলোড করেছেন। আবার ডাউনলোড করবেন?</string>
+    <string name="calibre_lib_download_again">আবার ডাউনলোড করুন</string>
+    <string name="calibre_lib_progress">“%1$s” ডাউনলোড হচ্ছে: %3$s এর মধ্যে %2$s</string>
+    <string name="calibre_lib_progress_unknown">“%1$s” ডাউনলোড হচ্ছে: %2$s</string>
+    <plurals name="calibre_lib_waiting">
+        <item quantity="one">আরও %1$sটি বই অপেক্ষায়</item>
+        <item quantity="other">আরও %1$sটি বই অপেক্ষায়</item>
+    </plurals>
+    <string name="calibre_lib_saved">সেভ হয়েছে: %1$s</string>
+    <string name="calibre_lib_cancelled">ডাউনলোড বাতিল হয়েছে</string>
+    <string name="calibre_lib_cancel_download">ডাউনলোড বাতিল করুন</string>
+    <string name="calibre_lib_failed">“%1$s” ডাউনলোড হয়নি। %2$s</string>
+</resources>
