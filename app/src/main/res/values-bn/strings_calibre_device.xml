@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ক্যালিবার ওয়্যারলেস ডিভাইস স্ক্রিন। -->
+<resources>
+    <string name="calibre_dev_title">ক্যালিবার ওয়্যারলেস ডিভাইস</string>
+    <string name="calibre_dev_back">পেছনে</string>
+    <string name="calibre_dev_searching">এই ওয়াই-ফাইয়ে ক্যালিবার খোঁজা হচ্ছে…</string>
+    <string name="calibre_dev_searching_at">%1$s ঠিকানায় ক্যালিবার খোঁজা হচ্ছে…</string>
+    <string name="calibre_dev_hint">কম্পিউটারে ক্যালিবার খুলে Connect/share বেছে নিন, তারপর Start wireless device connection চাপুন।</string>
+    <string name="calibre_dev_no_wifi">ওয়াই-ফাই সংযোগ নেই। রিডারটি কম্পিউটারের ওয়াই-ফাইয়েই যুক্ত করুন।</string>
+    <string name="calibre_dev_connecting">%1$s-এর ক্যালিবারের সঙ্গে যুক্ত হচ্ছে…</string>
+    <string name="calibre_dev_connected">%1$s-এর ক্যালিবারের সঙ্গে যুক্ত</string>
+    <string name="calibre_dev_library">লাইব্রেরি: %1$s</string>
+    <string name="calibre_dev_ready">ক্যালিবারে বই বেছে নিয়ে Send to device চাপুন।</string>
+    <string name="calibre_dev_receiving">“%1$s” আসছে (%3$dটির মধ্যে %2$dটি)</string>
+    <string name="calibre_dev_password_needed">ক্যালিবার পাসওয়ার্ড চাইছে। পাসওয়ার্ড চেপে ক্যালিবারে দেওয়া পাসওয়ার্ডটি লিখুন।</string>
+    <string name="calibre_dev_password_wrong">ক্যালিবার পাসওয়ার্ডটি গ্রহণ করেনি। বদলাতে পাসওয়ার্ড চাপুন।</string>
+    <string name="calibre_dev_busy">ক্যালিবার এখন অন্য একটি ডিভাইসের সঙ্গে ব্যস্ত। একটু পরে আবার চেষ্টা করা হবে।</string>
+    <string name="calibre_dev_ejected">ক্যালিবার রিডারটিকে বিচ্ছিন্ন করেছে। আবার যুক্ত হতে সংযোগ চাপুন।</string>
+    <string name="calibre_dev_failed">ক্যালিবার বারবার সংযোগ বন্ধ করে দিচ্ছে। ক্যালিবার দেখে নিয়ে সংযোগ চাপুন।</string>
+    <string name="calibre_dev_folder">বই রাখা হবে: %1$s</string>
+    <plurals name="calibre_dev_received">
+        <item quantity="one">%1$dটি বই এসেছে। সর্বশেষ: %2$s</item>
+        <item quantity="other">%1$dটি বই এসেছে। সর্বশেষ: %2$s</item>
+    </plurals>
+    <plurals name="calibre_dev_deleted">
+        <item quantity="one">ক্যালিবার %1$dটি বই মুছেছে।</item>
+        <item quantity="other">ক্যালিবার %1$dটি বই মুছেছে।</item>
+    </plurals>
+    <string name="calibre_dev_no_space">“%1$s” রাখার মতো জায়গা নেই।</string>
+    <string name="calibre_dev_write_failed">“%1$s” রাখা গেল না।</string>
+    <string name="calibre_dev_bad_name">“%1$s” নেওয়া হয়নি: রিডার এই ফাইলের নাম বা ফরম্যাট গ্রহণ করে না।</string>
+    <string name="calibre_dev_message">ক্যালিবারের বার্তা: %1$s</string>
+    <string name="calibre_dev_leave">এই স্ক্রিন থেকে বেরিয়ে গেলে ক্যালিবারের সঙ্গে সংযোগ বিচ্ছিন্ন হবে।</string>
+    <string name="calibre_dev_connect">সংযোগ</string>
+    <string name="calibre_dev_address">ঠিকানা</string>
+    <string name="calibre_dev_password">পাসওয়ার্ড</string>
+    <string name="calibre_dev_address_message">ক্যালিবার নিজে থেকে খুঁজে নিতে ফাঁকা রাখুন, অথবা কম্পিউটারের ঠিকানা ও পোর্ট লিখুন।</string>
+    <string name="calibre_dev_address_hint">192.168.1.5:9090</string>
+    <string name="calibre_dev_address_invalid">এটি সঠিক ঠিকানা নয়। কম্পিউটারের ঠিকানা ও পোর্ট লিখুন, যেমন 192.168.1.5:9090।</string>
+    <string name="calibre_dev_password_message">ক্যালিবারে ওয়্যারলেস ডিভাইসের জন্য দেওয়া পাসওয়ার্ড। না থাকলে ফাঁকা রাখুন।</string>
+</resources>

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- calibre wireless device screen. "calibre" is written in lower case, as the project writes it. -->
+<resources>
+    <string name="calibre_dev_title">calibre wireless device</string>
+    <string name="calibre_dev_back">Back</string>
+    <string name="calibre_dev_searching">Looking for calibre on this Wi-Fi…</string>
+    <string name="calibre_dev_searching_at">Looking for calibre at %1$s…</string>
+    <string name="calibre_dev_hint">On your computer, open calibre and choose Connect/share, then Start wireless device connection.</string>
+    <string name="calibre_dev_no_wifi">Not connected to Wi-Fi. Connect the reader to the same Wi-Fi as the computer.</string>
+    <string name="calibre_dev_connecting">Connecting to calibre on %1$s…</string>
+    <string name="calibre_dev_connected">Connected to calibre on %1$s</string>
+    <string name="calibre_dev_library">Library: %1$s</string>
+    <string name="calibre_dev_ready">In calibre, choose books and use Send to device.</string>
+    <string name="calibre_dev_receiving">Receiving “%1$s” (%2$d of %3$d)</string>
+    <string name="calibre_dev_password_needed">calibre asks for a password. Tap Password and enter the one set in calibre.</string>
+    <string name="calibre_dev_password_wrong">calibre did not accept the password. Tap Password to change it.</string>
+    <string name="calibre_dev_busy">calibre is busy with another device. Trying again in a moment.</string>
+    <string name="calibre_dev_ejected">calibre disconnected the reader. Tap Connect to connect again.</string>
+    <string name="calibre_dev_failed">calibre keeps closing the connection. Check calibre, then tap Connect.</string>
+    <string name="calibre_dev_folder">Books are saved in: %1$s</string>
+    <plurals name="calibre_dev_received">
+        <item quantity="one">%1$d book received. Last: %2$s</item>
+        <item quantity="other">%1$d books received. Last: %2$s</item>
+    </plurals>
+    <plurals name="calibre_dev_deleted">
+        <item quantity="one">%1$d book deleted by calibre.</item>
+        <item quantity="other">%1$d books deleted by calibre.</item>
+    </plurals>
+    <string name="calibre_dev_no_space">Not enough space for “%1$s”.</string>
+    <string name="calibre_dev_write_failed">Could not save “%1$s”.</string>
+    <string name="calibre_dev_bad_name">Refused “%1$s”: the reader does not accept that file name or format.</string>
+    <string name="calibre_dev_message">calibre says: %1$s</string>
+    <string name="calibre_dev_leave">Leaving this screen disconnects from calibre.</string>
+    <string name="calibre_dev_connect">Connect</string>
+    <string name="calibre_dev_address">Address</string>
+    <string name="calibre_dev_password">Password</string>
+    <string name="calibre_dev_address_message">Leave empty to find calibre automatically, or enter the computer\'s address and port.</string>
+    <string name="calibre_dev_address_hint">192.168.1.5:9090</string>
+    <string name="calibre_dev_address_invalid">That is not an address. Use the computer\'s address and port, for example 192.168.1.5:9090.</string>
+    <string name="calibre_dev_password_message">The password set in calibre for wireless devices. Leave empty if there is none.</string>
+</resources>
