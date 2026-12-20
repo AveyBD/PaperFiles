@@ -41,6 +41,7 @@ import java.util.concurrent.Executors
  * Only the id list of the current search is fetched whole (ids are tiny); book details are fetched
  * a page at a time, just before that page is shown, so a page turn is still one redraw. Browsing and
  * downloading run on two single-thread executors so a long download never blocks page turns.
+ * Optional covers come from [CalibreCovers], which has its own thread for the same reason.
  * Sets RESULT_OK when at least one book was saved.
  */
 class CalibreLibraryActivity : Activity(), BookListView.Listener {
@@ -55,6 +56,8 @@ class CalibreLibraryActivity : Activity(), BookListView.Listener {
         private const val KEY_PASSWORD = "password"
         private const val KEY_LIBRARY = "library"
         private const val KEY_SORT = "sort"
+        /** Off by default: every cover is a request and the page draws a second time when they arrive. */
+        private const val KEY_COVERS = "covers"
 
         /** Each text change is an e-ink refresh, so progress moves at most this often. */
         private const val PROGRESS_MS = 500L
@@ -107,6 +110,8 @@ class CalibreLibraryActivity : Activity(), BookListView.Listener {
     private var progressDone = 0L
     private var progressTotal = -1L
 
+    private var covers: CalibreCovers? = null
+
     // Discovery.
     private var discovery: NsdManager.DiscoveryListener? = null
 
@@ -135,6 +140,8 @@ class CalibreLibraryActivity : Activity(), BookListView.Listener {
         list.listener = this
         list.textSizeLevel = prefs.textSize
         list.rowAt = ::rowAt
+        list.coverAt = ::coverAt
+        if (sp.getBoolean(KEY_COVERS, false)) setCovers(true)
 
         findViewById<View>(R.id.btn_back).setOnClickListener { finish() }
         findViewById<View>(R.id.btn_prev).setOnClickListener { turn(-1) }
@@ -163,6 +170,7 @@ class CalibreLibraryActivity : Activity(), BookListView.Listener {
     override fun onDestroy() {
         cancelDownloads()
         stopDiscovery()
+        covers?.shutdown()
         io.shutdown()
         dl.shutdown() // a running download sees the cancel and removes its .part file
         main.removeCallbacksAndMessages(null)
@@ -364,8 +372,55 @@ class CalibreLibraryActivity : Activity(), BookListView.Listener {
         pageText.text = getString(R.string.page_indicator, page + 1, pageCount)
         if (library == null) return
         // After a resize the rows per page change and this page may hold books not loaded yet.
-        if (!pageLoaded(page)) loadPage(page) { if (list.page == page) list.refresh() }
-        else prefetch(page + 1)
+        if (!pageLoaded(page)) {
+            covers?.cancel() // the batch for the page we left must not redraw this one
+            loadPage(page) { if (list.page == page) { list.refresh(); requestCovers() } }
+        } else {
+            requestCovers()
+            prefetch(page + 1)
+        }
+    }
+
+    // ---- Covers --------------------------------------------------------------------------------
+
+    private fun setCovers(on: Boolean) {
+        covers?.shutdown()
+        covers = if (on) CalibreCovers(this) else null
+        list.showCovers = on
+        if (on) requestCovers()
+    }
+
+    private fun coverKey(b: Book): String? {
+        val c = client ?: return null
+        val lib = library ?: return null
+        return CalibreCovers.key(c.baseUrl, lib.id, b, coverSize())
+    }
+
+    private fun coverSize() = resources.getDimensionPixelSize(R.dimen.thumb_size)
+
+    private fun coverAt(index: Int): android.graphics.Bitmap? {
+        val cv = covers ?: return null
+        val b = books[ids.getOrNull(index) ?: return null] ?: return null
+        return coverKey(b)?.let { cv.cached(it) }
+    }
+
+    /**
+     * Covers of the page on screen only (never the next one), in one batch and one redraw. Every
+     * call replaces the batch before it, so a page turned away from never redraws the new one.
+     */
+    private fun requestCovers() {
+        val cv = covers ?: return
+        val c = client ?: return
+        val lib = library ?: return
+        val jobs = idsOfPage(list.page).mapNotNull { id ->
+            val b = books[id] ?: return@mapNotNull null
+            val key = coverKey(b) ?: return@mapNotNull null
+            if (cv.needsLoad(key)) CalibreCovers.Job(key, lib.id, b.id) else null
+        }
+        val page = list.page
+        cv.load(c, jobs, coverSize()) {
+            if (covers === cv && client === c && library?.id == lib.id && list.page == page) list.refreshCovers()
+        }
     }
 
     private fun rowAt(index: Int): BookListView.Row? {
@@ -667,7 +722,18 @@ class CalibreLibraryActivity : Activity(), BookListView.Listener {
         val entries = ArrayList<Pair<CharSequence, () -> Unit>>()
         entries += getString(R.string.calibre_lib_server) to { promptAddress() }
         if (libraries.size > 1) entries += getString(R.string.calibre_lib_choose_library) to { chooseLibrary() }
-        if (library != null) entries += getString(R.string.calibre_lib_reload) to { books.clear(); gone.clear(); reload() }
+        if (library != null) entries += getString(R.string.calibre_lib_reload) to {
+            books.clear()
+            gone.clear()
+            covers?.forgetMisses()
+            reload()
+        }
+        val coversOn = covers != null
+        val coversLabel = getString(R.string.setting_row, getString(R.string.calibre_lib_covers), getString(if (coversOn) R.string.on else R.string.off))
+        entries += coversLabel to {
+            sp.edit().putBoolean(KEY_COVERS, !coversOn).apply()
+            setCovers(!coversOn)
+        }
         if (sp.contains(KEY_PASSWORD)) entries += getString(R.string.calibre_lib_sign_out) to {
             sp.edit().remove(KEY_USER).remove(KEY_PASSWORD).apply()
             client?.username = null

@@ -1,6 +1,7 @@
 package com.dhiye.paperfiles.ui
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.drawable.Drawable
@@ -21,7 +22,8 @@ import kotlin.math.max
 /**
  * One page of Calibre books, painted straight onto the canvas like [UsageListView]: a book icon,
  * the title, and "authors · formats · size" below it; a check mark at the end for books already
- * downloaded in this session.
+ * downloaded in this session. With [showCovers] the icon slot is wider and holds the book's cover
+ * from [coverAt] when there is one (the plain book icon otherwise).
  *
  * The view knows only how many books there are. Rows come from [rowAt], which returns null for a
  * book whose details are not loaded yet. Page turns are requested from the activity
@@ -43,6 +45,18 @@ class BookListView @JvmOverloads constructor(context: Context, attrs: AttributeS
 
     var listener: Listener? = null
     var rowAt: (Int) -> Row? = { null }
+    /** A memory lookup only: called while drawing. */
+    var coverAt: (Int) -> Bitmap? = { null }
+
+    /** Covers take a wider slot, so turning them on or off re-lays out the text. */
+    var showCovers = false
+        set(value) {
+            if (field == value) return
+            field = value
+            cacheValid = false
+            coversValid = false
+            invalidate()
+        }
 
     var textSizeLevel = 0
         set(value) {
@@ -75,6 +89,7 @@ class BookListView @JvmOverloads constructor(context: Context, attrs: AttributeS
     private val density = resources.displayMetrics.density
     private val rowPadding = resources.getDimension(R.dimen.row_padding)
     private val iconSize = resources.getDimensionPixelSize(R.dimen.icon_size)
+    private val thumbSize = resources.getDimensionPixelSize(R.dimen.thumb_size)
     private val checkSize = (24 * density).toInt()
     private val ruleHeight = max(1f, resources.getDimension(R.dimen.row_rule))
     private val minRow = 64 * density
@@ -99,6 +114,8 @@ class BookListView @JvmOverloads constructor(context: Context, attrs: AttributeS
     private var cachedTitles = arrayOfNulls<String>(0)
     private var cachedDetails = arrayOfNulls<String>(0)
     private var cachedDone = BooleanArray(0)
+    private var coversValid = false
+    private var cachedCovers = arrayOfNulls<Bitmap>(0)
 
     private val gestures = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
         override fun onDown(e: MotionEvent) = true
@@ -154,6 +171,7 @@ class BookListView @JvmOverloads constructor(context: Context, attrs: AttributeS
         this.count = count
         this.page = if (laidOut) page.coerceIn(0, pageCount - 1) else page
         cacheValid = false
+        coversValid = false
         emptyLayout = null
         if (laidOut) listener?.onPageChanged(this.page, pageCount)
         invalidate()
@@ -165,6 +183,7 @@ class BookListView @JvmOverloads constructor(context: Context, attrs: AttributeS
         if (p == page) return false
         page = p
         cacheValid = false
+        coversValid = false
         listener?.onPageChanged(page, pageCount)
         invalidate()
         return true
@@ -173,7 +192,22 @@ class BookListView @JvmOverloads constructor(context: Context, attrs: AttributeS
     /** Redraw after rows were loaded or a book was downloaded. */
     fun refresh() {
         cacheValid = false
+        coversValid = false
         invalidate()
+    }
+
+    /** After a batch of covers arrived: redraws only if this page gained one (one e-ink refresh). */
+    fun refreshCovers() {
+        if (!showCovers) return
+        if (!coversValid) return invalidate() // not drawn yet with the old covers; the next draw resolves them
+        val changed = (0 until rowsPerPage).any { row ->
+            val index = page * rowsPerPage + row
+            index < count && cachedCovers.getOrNull(row) !== coverAt(index)
+        }
+        if (changed) {
+            coversValid = false
+            invalidate()
+        }
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -210,6 +244,7 @@ class BookListView @JvmOverloads constructor(context: Context, attrs: AttributeS
         page = (if (laidOut) first / rowsPerPage else 0).coerceIn(0, pageCount - 1)
         laidOut = true
         cacheValid = false
+        coversValid = false
         listener?.onPageChanged(page, pageCount)
         invalidate()
     }
@@ -222,7 +257,8 @@ class BookListView @JvmOverloads constructor(context: Context, attrs: AttributeS
         return if (index < count) index else -1
     }
 
-    private val textStart get() = rowPadding + iconSize + rowPadding
+    private val slotSize get() = if (showCovers) thumbSize else iconSize
+    private val textStart get() = rowPadding + slotSize + rowPadding
     private val textWidth get() = max(0f, width - textStart - rowPadding - checkSize - rowPadding)
 
     private fun buildCache() {
@@ -242,11 +278,21 @@ class BookListView @JvmOverloads constructor(context: Context, attrs: AttributeS
         cacheValid = true
     }
 
+    private fun resolveCovers() {
+        if (cachedCovers.size != rowsPerPage) cachedCovers = arrayOfNulls(rowsPerPage)
+        for (i in 0 until rowsPerPage) {
+            val index = page * rowsPerPage + i
+            cachedCovers[i] = if (showCovers && index < count) coverAt(index) else null
+        }
+        coversValid = true
+    }
+
     override fun onDraw(canvas: Canvas) {
         canvas.drawColor(paper)
         if (!laidOut) return
         if (count == 0) return drawEmpty(canvas)
         if (!cacheValid) buildCache()
+        if (!coversValid) resolveCovers()
         val rtl = layoutDirection == LAYOUT_DIRECTION_RTL
         val w = width.toFloat()
         titlePaint.textAlign = if (rtl) Paint.Align.RIGHT else Paint.Align.LEFT
@@ -260,7 +306,9 @@ class BookListView @JvmOverloads constructor(context: Context, attrs: AttributeS
             val top = i * rowHeight
             val title = cachedTitles[i]
             if (title != null) {
-                drawIcon(canvas, bookIcon, iconSize, (top + (rowHeight - iconSize) / 2f).toInt(), rtl, atEnd = false)
+                val cover = cachedCovers[i]
+                if (cover != null) drawCover(canvas, cover, top, rtl)
+                else drawIcon(canvas, bookIcon, iconSize, (top + (rowHeight - iconSize) / 2f).toInt(), rtl, atEnd = false)
                 val base = top + blockTop - titleAscent
                 canvas.drawText(title, startX, base, titlePaint)
                 cachedDetails[i]?.let { canvas.drawText(it, startX, base + titlePaint.descent() + lineGap - detailAscent, detailPaint) }
@@ -270,8 +318,18 @@ class BookListView @JvmOverloads constructor(context: Context, attrs: AttributeS
         }
     }
 
+    /** Centred in the start slot with a 1px ink frame so a white cover stays visible, as in the file list. */
+    private fun drawCover(canvas: Canvas, bmp: Bitmap, top: Float, rtl: Boolean) {
+        val slotLeft = if (rtl) width - rowPadding - slotSize else rowPadding
+        val left = (slotLeft + (slotSize - bmp.width) / 2f).toInt().toFloat()
+        val t = (top + (rowHeight - bmp.height) / 2f).toInt().toFloat()
+        canvas.drawRect(left - 1f, t - 1f, left + bmp.width + 1f, t + bmp.height + 1f, fillPaint)
+        canvas.drawBitmap(bmp, left, t, null)
+    }
+
     private fun drawIcon(canvas: Canvas, d: Drawable, size: Int, top: Int, rtl: Boolean, atEnd: Boolean) {
-        val fromStart = rowPadding.toInt()
+        val slot = if (atEnd) size else slotSize // the book icon sits centred in the (maybe wider) cover slot
+        val fromStart = rowPadding.toInt() + (slot - size) / 2
         val left = when {
             !atEnd && !rtl -> fromStart
             !atEnd && rtl -> width - fromStart - size

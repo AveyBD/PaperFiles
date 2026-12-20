@@ -26,6 +26,7 @@
     <string name="calibre_lib_choose_library">লাইব্রেরি বেছে নিন</string>
     <string name="calibre_lib_reload">আবার লোড করুন</string>
     <string name="calibre_lib_sign_out">পাসওয়ার্ড মুছে ফেলুন</string>
+    <string name="calibre_lib_covers">প্রচ্ছদ</string>
 
     <!-- Connecting -->
     <string name="calibre_lib_address_title">ক্যালিবার কনটেন্ট সার্ভার</string>

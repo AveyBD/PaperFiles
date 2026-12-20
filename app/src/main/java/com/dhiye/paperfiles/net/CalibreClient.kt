@@ -28,13 +28,17 @@ class CalibreClient(val baseUrl: String) {
 
     class LibraryInfo(val libraries: List<Library>, val defaultId: String?)
 
-    /** One book. [formats] are lower case ("epub"); [sizes] are bytes per format as stored in Calibre. */
+    /**
+     * One book. [formats] are lower case ("epub"); [sizes] are bytes per format as stored in Calibre.
+     * [lastModified] is Calibre's ISO time stamp, "" if missing; it changes whenever the cover does.
+     */
     class Book(
         val id: Int,
         val title: String,
         val authors: List<String>,
         val formats: List<String>,
         val sizes: Map<String, Long>,
+        val lastModified: String = "",
     ) {
         /** The format a reader most likely wants, or null when the book has no files. */
         val bestFormat: String? get() = CalibreClient.bestFormat(formats)
@@ -194,6 +198,32 @@ class CalibreClient(val baseUrl: String) {
         }
     }
 
+    /**
+     * The book's cover as JPEG bytes, scaled by the server to fit [sizePx] x [sizePx]
+     * (calibre/srv/content.py, `/get/thumb/{book_id}/{library_id}?sz=WxH`). Null when the book has no
+     * cover of its own: Calibre then answers with a cover it draws from the title, which is no use next
+     * to the title, or 404 if the book is gone. Null too for anything that is not a small image.
+     * Throws [CalibreException] for connection and auth problems. Blocking; call it off the main thread.
+     */
+    fun cover(libraryId: String, bookId: Int, sizePx: Int): ByteArray? {
+        val conn = try {
+            open("/get/thumb/$bookId/${enc(libraryId)}?sz=${sizePx}x$sizePx", COVER_READ_TIMEOUT_MS, COVER_CONNECT_TIMEOUT_MS)
+        } catch (e: CalibreException) {
+            if (e.error == Error.NOT_FOUND) return null
+            throw e
+        }
+        try {
+            if (conn.contentType?.startsWith("image/") != true) return null
+            if (conn.getHeaderField("Content-Length")?.toLongOrNull()?.let { it > MAX_COVER_BYTES } == true) return null
+            val bytes = conn.inputStream.use { readCapped(it, MAX_COVER_BYTES) } ?: return null
+            return if (isGeneratedCover(bytes)) null else bytes
+        } catch (e: IOException) {
+            throw CalibreException(Error.UNREACHABLE, cause = e)
+        } finally {
+            conn.disconnect()
+        }
+    }
+
     /** Breaks a running [download] out of a blocked read. Safe from any thread. */
     fun abort() {
         try {
@@ -219,11 +249,11 @@ class CalibreClient(val baseUrl: String) {
     }
 
     /** A connected GET with status 200, answering at most one fresh auth challenge on the way. */
-    private fun open(pathAndQuery: String, readTimeout: Int): HttpURLConnection {
+    private fun open(pathAndQuery: String, readTimeout: Int, connectTimeout: Int = CONNECT_TIMEOUT_MS): HttpURLConnection {
         var attempts = 0
         while (true) {
             val conn = URL(baseUrl + pathAndQuery).openConnection() as HttpURLConnection
-            conn.connectTimeout = CONNECT_TIMEOUT_MS
+            conn.connectTimeout = connectTimeout
             conn.readTimeout = readTimeout
             conn.useCaches = false
             // Without this Android asks for gzip and then hides Content-Length, which progress needs.
@@ -323,7 +353,7 @@ class CalibreClient(val baseUrl: String) {
         b.optJSONObject("format_metadata")?.let { fm ->
             for (k in fm.keys()) fm.optJSONObject(k)?.optLong("size", -1L)?.takeIf { it >= 0 }?.let { sizes[k.lowercase()] = it }
         }
-        return Book(id, b.optString("title").ifBlank { id.toString() }, authors, formats, sizes)
+        return Book(id, b.optString("title").ifBlank { id.toString() }, authors, formats, sizes, b.optString("last_modified"))
     }
 
     companion object {
@@ -333,6 +363,10 @@ class CalibreClient(val baseUrl: String) {
         private const val DOWNLOAD_READ_TIMEOUT_MS = 30_000
         private const val MAX_IDS = 1_000_000
         private const val SPACE_MARGIN = 1L shl 20
+        // Covers are a nicety: give up sooner than for real work, and never read more than a small image.
+        private const val COVER_CONNECT_TIMEOUT_MS = 5_000
+        private const val COVER_READ_TIMEOUT_MS = 8_000
+        private const val MAX_COVER_BYTES = 1L shl 20
 
         /** Reader-friendly order; anything not listed comes after, alphabetically. */
         private val FORMAT_PREFERENCE = listOf(
@@ -488,5 +522,43 @@ class CalibreClient(val baseUrl: String) {
         }
 
         private fun readText(input: InputStream): String = input.readBytes().toString(Charsets.UTF_8)
+
+        /** All of [input], or null when it is longer than [max] bytes. */
+        private fun readCapped(input: InputStream, max: Long): ByteArray? {
+            val out = java.io.ByteArrayOutputStream()
+            val buf = ByteArray(16 * 1024)
+            var total = 0L
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) return out.toByteArray()
+                total += n
+                if (total > max) return null
+                out.write(buf, 0, n)
+            }
+        }
+
+        /**
+         * True for the cover Calibre draws itself for a book without one: its JPEG carries a comment
+         * (COM segment) "Generated cover: calibre x.y.z". Only the header segments before the image
+         * data are scanned.
+         */
+        fun isGeneratedCover(jpeg: ByteArray): Boolean {
+            if (jpeg.size < 4 || (jpeg[0].toInt() and 0xff) != 0xFF || (jpeg[1].toInt() and 0xff) != 0xD8) return false
+            val tag = "Generated cover".toByteArray(Charsets.US_ASCII)
+            var i = 2
+            while (i + 4 <= jpeg.size) {
+                if ((jpeg[i].toInt() and 0xff) != 0xFF) return false
+                val marker = jpeg[i + 1].toInt() and 0xff
+                if (marker == 0xFF) { i++; continue } // fill byte
+                if (marker == 0xDA || marker == 0xD9) return false // image data starts: no more headers
+                val len = ((jpeg[i + 2].toInt() and 0xff) shl 8) or (jpeg[i + 3].toInt() and 0xff)
+                if (len < 2) return false
+                if (marker == 0xFE && len - 2 >= tag.size && i + 4 + tag.size <= jpeg.size) {
+                    if (tag.indices.all { jpeg[i + 4 + it] == tag[it] }) return true
+                }
+                i += 2 + len
+            }
+            return false
+        }
     }
 }

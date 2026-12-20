@@ -27,6 +27,8 @@
     <string name="calibre_lib_choose_library">Choose library</string>
     <string name="calibre_lib_reload">Reload</string>
     <string name="calibre_lib_sign_out">Forget password</string>
+    <!-- Menu entry, shown as "Covers: On" / "Covers: Off". -->
+    <string name="calibre_lib_covers">Covers</string>
 
     <!-- Connecting -->
     <string name="calibre_lib_address_title">Calibre content server</string>
