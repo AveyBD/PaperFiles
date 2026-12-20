@@ -128,8 +128,28 @@
     <string name="settings_auto_refresh">পূর্ণ রিফ্রেশ</string>
     <string name="auto_refresh_off">বন্ধ</string>
     <string name="auto_refresh_every">প্রতি %dবার পাতা ওল্টানোর পর</string>
+    <string name="settings_refresh_method">রিফ্রেশের ধরন</string>
+    <string name="refresh_method_onyx">Boox পূর্ণ রিফ্রেশ</string>
+    <string name="refresh_method_flash">কালো ঝলক</string>
     <string name="on">চালু</string>
     <string name="off">বন্ধ</string>
     <string name="settings_about">পরিচিতি</string>
     <string name="about_text">PaperFiles %1$s\ne-ink-এর জন্য বানানো দ্রুত ফাইল ম্যানেজার।\nবিনামূল্যে ও ওপেন সোর্স।\n\nআইকন: Lucide (ISC লাইসেন্স)।</string>
+
+    <!-- Jump dialog (tap the page indicator). Title: "Page 3 of 594". -->
+    <string name="jump_title">পাতা %1$d / %2$d</string>
+    <string name="jump_first">প্রথম</string>
+    <string name="jump_last">শেষ</string>
+    <string name="jump_back">−%1$d</string>
+    <string name="jump_forward">+%1$d</string>
+    <string name="jump_hint">পাতা নম্বর (%1$d–%2$d)</string>
+    <string name="jump_go">যান</string>
+    <string name="jump_more_initials">আরও</string>
+
+    <!-- Installing APK files -->
+    <string name="install_confirm">“%1$s” ইনস্টল করবেন?</string>
+    <string name="action_install">ইনস্টল</string>
+    <string name="install_permission">অ্যাপ ইনস্টল করতে PaperFiles-এর অনুমতি লাগবে। পরের স্ক্রিনে PaperFiles-কে অজানা অ্যাপ ইনস্টলের অনুমতি দিন, তারপর ফিরে আসুন।</string>
+    <string name="install_open_settings">সেটিংস খুলুন</string>
+    <string name="install_no_setting">সিস্টেম সেটিংসে PaperFiles-কে অজানা অ্যাপ ইনস্টলের অনুমতি দিন, তারপর আবার চেষ্টা করুন।</string>
 </resources>

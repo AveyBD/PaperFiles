@@ -40,6 +40,7 @@ import com.dhiye.paperfiles.fs.SortBy
 import com.dhiye.paperfiles.fs.Thumbnails
 import com.dhiye.paperfiles.fs.Sorting
 import com.dhiye.paperfiles.util.Locales
+import com.dhiye.paperfiles.util.Places
 import com.dhiye.paperfiles.util.Prefs
 import java.io.File
 import java.nio.file.Files
@@ -53,6 +54,10 @@ class MainActivity : Activity(), PagedListView.Listener {
     private class Root(val dir: File, val label: String)
 
     private lateinit var prefs: Prefs
+    private val places by lazy { Places(this) }
+
+    /** A file picked in Search or Places: shown and opened once its folder has loaded. */
+    private var reveal: File? = null
     private lateinit var list: PagedListView
     private lateinit var titleView: TextView
     private lateinit var btnUp: ImageButton
@@ -82,6 +87,10 @@ class MainActivity : Activity(), PagedListView.Listener {
     private var items: List<FileItem> = emptyList()
     private var loaded = false
     private val pageByPath = HashMap<String, Int>()
+    /** The last folder listing, to tell on resume whether it changed. Only used on the [io] thread. */
+    private var listed: Stamp? = null
+    /** An APK waiting for the "install unknown apps" setting; installed when the user comes back. */
+    private var pendingInstall: File? = null
 
     private var selecting = false
     private var stickySelection = false // entered from the menu: stays open while empty
@@ -158,6 +167,7 @@ class MainActivity : Activity(), PagedListView.Listener {
         btnMore.setOnClickListener { showMoreMenu() }
         findViewById<View>(R.id.btn_prev).setOnClickListener { list.prevPage() }
         findViewById<View>(R.id.btn_next).setOnClickListener { list.nextPage() }
+        pageText.setOnClickListener { showJump() }
         findViewById<View>(R.id.btn_grant).setOnClickListener { requestStorageAccess() }
         actCopy.setOnClickListener { toClipboard(move = false) }
         actCut.setOnClickListener { toClipboard(move = true) }
@@ -177,6 +187,12 @@ class MainActivity : Activity(), PagedListView.Listener {
         if (granted && !loaded) {
             loaded = true
             openFolder(currentDir)
+        } else if (granted) {
+            reloadIfChanged() // another app may have added, removed or renamed files here
+        }
+        pendingInstall?.let { file ->
+            pendingInstall = null
+            if (packageManager.canRequestPackageInstalls()) install(file)
         }
     }
 
@@ -297,22 +313,59 @@ class MainActivity : Activity(), PagedListView.Listener {
         val showHidden = prefs.showHidden
         val order = Sorting.comparator(prefs.sortBy, prefs.sortReverse)
         io.execute {
-            val result = dir.listFiles()
-                ?.filter { showHidden || !it.name.startsWith('.') }
-                ?.map { FileItem(it) }
-                ?.sortedWith(order)
+            val modified = dir.lastModified() // read first: a change during the listing then shows up later
+            val files = dir.listFiles()?.filter { showHidden || !it.name.startsWith('.') }
+            listed = stampOf(dir, modified, files?.map { it.name })
+            val result = files?.map { FileItem(it) }?.sortedWith(order)
             onMain { if (gen == generation) show(dir, result, page) }
+        }
+    }
+
+    /** A folder's date plus its visible names, as a count and an order-independent hash. */
+    private data class Stamp(val path: String, val modified: Long, val count: Int, val names: Int)
+
+    private fun stampOf(dir: File, modified: Long, names: List<String>?) =
+        Stamp(dir.path, modified, names?.size ?: -1, names?.sumOf { it.hashCode() } ?: 0)
+
+    /**
+     * Back from another app: reloads the current folder only if it changed, so a plain return
+     * costs no redraw. One directory read in the background; nothing runs while we are away.
+     * It queues behind any load already waiting on [io], so it compares against that listing.
+     */
+    private fun reloadIfChanged() {
+        val gen = generation
+        val dir = currentDir
+        val showHidden = prefs.showHidden
+        io.execute {
+            val before = listed
+            if (before == null || before.path != dir.path) return@execute // another folder is loading
+            val modified = dir.lastModified()
+            val now = stampOf(dir, modified, dir.list()?.filter { showHidden || !it.startsWith('.') })
+            if (now != before) onMain { if (gen == generation) reload() }
         }
     }
 
     private fun show(dir: File, result: List<FileItem>?, page: Int) {
         pageByPath[currentDir.path] = list.page
+        if (dir.path == currentDir.path && selected.isNotEmpty()) {
+            // Reloaded under an open selection: forget files another app removed or renamed.
+            selected.retainAll(result.orEmpty().mapTo(HashSet()) { it.file })
+            if (selected.isEmpty() && !stickySelection) selecting = false
+        }
         currentDir = dir
         currentRoot = rootOf(dir) ?: currentRoot
         items = result ?: emptyList()
         list.emptyMessage = getString(if (result == null) R.string.cannot_read_folder else R.string.empty_folder)
         list.setItems(items, page)
         syncUi()
+        reveal?.let { file ->
+            reveal = null
+            val index = items.indexOfFirst { it.file == file }
+            if (index >= 0) {
+                list.goToPage(index / list.rowsPerPage.coerceAtLeast(1))
+                onItemClick(index)
+            }
+        }
     }
 
     private fun goUp(): Boolean {
@@ -338,6 +391,7 @@ class MainActivity : Activity(), PagedListView.Listener {
             selecting -> toggle(item)
             // Going down always starts at the first page; only going back up restores a page.
             item.isDir -> load(item.file, 0)
+            item.ext == "apk" -> confirmInstall(item)
             else -> openFile(item)
         }
     }
@@ -353,6 +407,14 @@ class MainActivity : Activity(), PagedListView.Listener {
         pagedItems = items
         lastPage = page
         lastPageCount = pageCount
+    }
+
+    /** Tapping the page indicator: jump to a page, or to the first item with a given initial. */
+    private fun showJump() {
+        val count = list.pageCount
+        if (count <= 1) return
+        val initials = if (prefs.sortBy == SortBy.NAME) JumpIndex.initials(items) else null
+        JumpDialog.show(this, list.page, count, list.rowsPerPage, initials) { list.goToPage(it) }
     }
 
     /** E-ink panels slowly ghost with partial refreshes; flash the screen every N page turns. */
@@ -409,9 +471,57 @@ class MainActivity : Activity(), PagedListView.Listener {
         val intent = if (chooser) Intent.createChooser(view, getString(R.string.open_with)) else view
         try {
             startActivity(intent)
+            places.addRecent(item.file.path)
         } catch (e: ActivityNotFoundException) {
             toast(getString(R.string.no_app_to_open))
         }
+    }
+
+    private fun confirmInstall(item: FileItem) {
+        AlertDialog.Builder(this)
+            .setMessage(getString(R.string.install_confirm, item.name))
+            .setPositiveButton(R.string.action_install) { _, _ -> install(item.file) }
+            .setNegativeButton(R.string.action_cancel, null)
+            .show()
+    }
+
+    /**
+     * Hands an APK to the system installer. Android 8+ makes the installer refuse us until the
+     * user allows PaperFiles to "install unknown apps", so if that is off we explain, open the
+     * setting, and continue in onResume once the user comes back.
+     */
+    private fun install(apk: File) {
+        if (!packageManager.canRequestPackageInstalls()) {
+            AlertDialog.Builder(this)
+                .setMessage(R.string.install_permission)
+                .setPositiveButton(R.string.install_open_settings) { _, _ -> openInstallSetting(apk) }
+                .setNegativeButton(R.string.action_cancel, null)
+                .show()
+            return
+        }
+        // No FLAG_ACTIVITY_NEW_TASK: the installer then knows which app asked.
+        val intent = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(FileShareProvider.uriFor(this, apk), APK_MIME)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        try {
+            startActivity(intent)
+        } catch (e: ActivityNotFoundException) {
+            toast(getString(R.string.no_app_to_open))
+        }
+    }
+
+    private fun openInstallSetting(apk: File) {
+        val page = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.fromParts("package", packageName, null))
+        for (intent in listOf(page, Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES))) {
+            try {
+                startActivity(intent)
+                pendingInstall = apk
+                return
+            } catch (e: ActivityNotFoundException) {
+                // Some vendor builds only offer the list of all apps, or nothing at all.
+            }
+        }
+        toast(getString(R.string.install_no_setting))
     }
 
     // ---- Selection, clipboard and the bars ----
@@ -495,7 +605,10 @@ class MainActivity : Activity(), PagedListView.Listener {
                 } else {
                     clipboard = emptyList()
                     val progress = if (move) R.string.progress_moving else R.string.progress_copying
-                    runBatch(progress, files) { if (move) FileOps.move(it, dest) else FileOps.copy(it, dest) }
+                    runBatch(progress, files) { file ->
+                        if (!move) FileOps.copy(file, dest)
+                        else FileOps.move(file, dest).also { ok -> if (ok) places.pathMoved(file.path, File(dest, file.name).path) }
+                    }
                 }
             }
         }
@@ -508,7 +621,9 @@ class MainActivity : Activity(), PagedListView.Listener {
             .setMessage(quantity(R.plurals.confirm_delete, files.size))
             .setPositiveButton(R.string.action_delete) { _, _ ->
                 clearSelection()
-                runBatch(R.string.progress_deleting, files) { FileOps.delete(it) }
+                runBatch(R.string.progress_deleting, files) { file ->
+                    FileOps.delete(file).also { ok -> if (ok) places.pathGone(file.path) }
+                }
             }
             .setNegativeButton(R.string.action_cancel, null)
             .show()
@@ -566,7 +681,9 @@ class MainActivity : Activity(), PagedListView.Listener {
         val isDir = items.any { it.file == file && it.isDir } // no disk access on the main thread
         val end = if (dot > 0 && !isDir) dot else name.length
         promptName(R.string.new_name, name, end) { newName ->
-            if (newName != name) applyName(newName, File(file.parentFile, newName)) { file.renameTo(it) }
+            if (newName != name) applyName(newName, File(file.parentFile, newName)) { target ->
+                file.renameTo(target).also { ok -> if (ok) places.pathMoved(file.path, target.path) }
+            }
         }
     }
 
@@ -767,6 +884,8 @@ class MainActivity : Activity(), PagedListView.Listener {
 
     private fun showMoreMenu() {
         val entries = mutableListOf<Pair<CharSequence, () -> Unit>>(
+            getString(R.string.search_action) to { openScreen(SearchActivity::class.java, REQUEST_PICK) },
+            getString(R.string.places_title) to { openScreen(PlacesActivity::class.java, REQUEST_PICK) },
             getString(R.string.action_new_folder) to { newFolder() },
             getString(R.string.action_select) to { enterSelection(null) },
         )
@@ -790,6 +909,16 @@ class MainActivity : Activity(), PagedListView.Listener {
         if (resultCode != RESULT_OK) return
         when (requestCode) {
             REQUEST_TRANSFER -> reload() // files arrived over Wi-Fi
+            REQUEST_PICK -> data?.getStringExtra(SearchActivity.RESULT_PATH)?.let { path ->
+                // A folder is opened; a file is shown in its folder and then opened.
+                val picked = File(path)
+                val isDir = data.getBooleanExtra(SearchActivity.RESULT_IS_DIR, false)
+                val dir = if (isDir) picked else picked.parentFile
+                if (dir != null && rootOf(dir) != null) {
+                    if (!isDir) reveal = picked
+                    load(dir, 0)
+                }
+            }
             REQUEST_USAGE -> data?.getStringExtra(StorageActivity.RESULT_DIR)?.let { path ->
                 val dir = File(path)
                 if (rootOf(dir) != null) load(dir, 0)
@@ -816,6 +945,7 @@ class MainActivity : Activity(), PagedListView.Listener {
                     applyThumbnails()
                 },
                 row(R.string.settings_auto_refresh, refreshLabel(prefs.fullRefreshEvery)) to { chooseAutoRefresh() },
+                row(R.string.settings_refresh_method, getString(refreshMethodLabel())) to { Eink.fullRefresh(this) },
                 getString(R.string.settings_about) to { showAbout() },
             )
         )
@@ -832,6 +962,8 @@ class MainActivity : Activity(), PagedListView.Listener {
 
     private fun refreshLabel(every: Int) =
         if (every > 0) getString(R.string.auto_refresh_every, every) else getString(R.string.auto_refresh_off)
+
+    private fun refreshMethodLabel() = if (Eink.isOnyx) R.string.refresh_method_onyx else R.string.refresh_method_flash
 
     private fun chooseLanguage() {
         val tags = listOf<String?>(null) + Locales.SUPPORTED
@@ -888,7 +1020,9 @@ class MainActivity : Activity(), PagedListView.Listener {
         const val REQUEST_STORAGE = 1
         const val REQUEST_TRANSFER = 2
         const val REQUEST_USAGE = 3
+        const val REQUEST_PICK = 4
         const val PROGRESS_MS = 500L
+        const val APK_MIME = "application/vnd.android.package-archive"
         // Same order as SortBy.
         val SORT_LABELS =
             listOf(R.string.sort_by_name, R.string.sort_by_date, R.string.sort_by_size, R.string.sort_by_type)

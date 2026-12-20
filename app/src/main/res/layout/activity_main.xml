@@ -201,12 +201,15 @@
             android:contentDescription="@string/action_page_prev"
             android:src="@drawable/ic_page_prev" />
 
+        <!-- Tapping it opens the jump dialog, so it fills the bar's height as a touch target. -->
         <TextView
             android:id="@+id/page_text"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:gravity="center"
-            android:minWidth="96dp"
+            android:minWidth="112dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
             android:textColor="@color/ink"
             android:textSize="18sp"
             android:textStyle="bold" />

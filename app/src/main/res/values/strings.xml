@@ -135,8 +135,30 @@
     <string name="settings_auto_refresh">Full refresh</string>
     <string name="auto_refresh_off">Off</string>
     <string name="auto_refresh_every">Every %d page turns</string>
+    <string name="settings_refresh_method">Refresh method</string>
+    <string name="refresh_method_onyx">Boox full refresh</string>
+    <string name="refresh_method_flash">Black flash</string>
     <string name="on">On</string>
     <string name="off">Off</string>
     <string name="settings_about">About</string>
     <string name="about_text">PaperFiles %1$s\nA fast file manager made for e-ink.\nFree and open source.\n\nIcons: Lucide (ISC license).</string>
+
+    <!-- Jump dialog (tap the page indicator). Title: "Page 3 of 594". -->
+    <string name="jump_title">Page %1$d of %2$d</string>
+    <string name="jump_first">First</string>
+    <string name="jump_last">Last</string>
+    <!-- Buttons that move back or forward by %1$d pages, e.g. "−10" and "+10". -->
+    <string name="jump_back">−%1$d</string>
+    <string name="jump_forward">+%1$d</string>
+    <string name="jump_hint">Page number (%1$d–%2$d)</string>
+    <string name="jump_go">Go</string>
+    <!-- Last cell of the first-letter grid when not all letters fit: shows the next set. -->
+    <string name="jump_more_initials">More</string>
+
+    <!-- Installing APK files -->
+    <string name="install_confirm">Install “%1$s”?</string>
+    <string name="action_install">Install</string>
+    <string name="install_permission">To install apps, PaperFiles needs your permission. In the next screen, allow PaperFiles to install unknown apps, then come back.</string>
+    <string name="install_open_settings">Open settings</string>
+    <string name="install_no_setting">Allow PaperFiles to install unknown apps in the system settings, then try again.</string>
 </resources>
