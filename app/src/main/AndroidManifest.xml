@@ -57,6 +57,11 @@
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation"
             android:exported="false" />
 
+        <activity
+            android:name=".ui.CalibreDeviceActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation"
+            android:exported="false" />
+
         <!-- Hands single files to reader apps as content:// URIs. Not exported. -->
         <provider
             android:name=".fs.FileShareProvider"
