@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Search in the current folder tree (SearchActivity). -->
+<resources>
+    <string name="search_action">Search</string>
+    <!-- Query dialog title. %1$s is the folder name, e.g. "Books". -->
+    <string name="search_in_folder">Search in %1$s</string>
+    <string name="search_hint">Part of a name</string>
+    <!-- Shown while the folder tree is being searched. %1$s is an already formatted number. -->
+    <plurals name="search_progress">
+        <item quantity="one">Searching… %1$s found</item>
+        <item quantity="other">Searching… %1$s found</item>
+    </plurals>
+    <!-- %1$s is what the user typed. -->
+    <string name="search_empty">Nothing found for “%1$s”</string>
+    <!-- %1$s is an already formatted number such as "2,000". -->
+    <string name="search_capped">Search stopped at %1$s results. Add a word to narrow it down.</string>
+</resources>

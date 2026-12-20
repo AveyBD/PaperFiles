@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- বর্তমান ফোল্ডারে খোঁজা (SearchActivity) -->
+<resources>
+    <string name="search_action">খুঁজুন</string>
+    <string name="search_in_folder">%1$s-এ খুঁজুন</string>
+    <string name="search_hint">নামের কিছু অংশ</string>
+    <plurals name="search_progress">
+        <item quantity="one">খোঁজা হচ্ছে… %1$sটি পাওয়া গেছে</item>
+        <item quantity="other">খোঁজা হচ্ছে… %1$sটি পাওয়া গেছে</item>
+    </plurals>
+    <string name="search_empty">“%1$s” দিয়ে কিছু পাওয়া যায়নি</string>
+    <string name="search_capped">%1$sটি ফলাফলে খোঁজা থামানো হয়েছে। খোঁজ ছোট করতে আরও একটি শব্দ লিখুন।</string>
+</resources>
