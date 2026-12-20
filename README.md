@@ -21,7 +21,7 @@ other way round: every screen is a still page, drawn once.
 - **No animation at all.** No ripples, fades or transitions.
 - **Light on slow CPUs.** The list is one custom-drawn view, not hundreds of widgets.
 - **No libraries.** Only the Android framework: no AndroidX, no third-party code.
-- **Small.** The release APK is about 135 KB.
+- **Small.** The release APK is about 225 KB.
 
 ## Features
 
@@ -30,6 +30,11 @@ other way round: every screen is a still page, drawn once.
 - Copy, move, rename, delete, new folder, multi-select
 - Sort by name (natural order: *Chapter 2* before *Chapter 10*), date, size or type
 - File details, including the full size of a folder
+- **Search** by name inside the current folder and everything below it
+- **Jump** straight to a page or to a first letter in long folders: tap the page number
+- **Places:** bookmarked folders and recently opened files on one screen
+- Changes made by other apps show up when you come back, without needless redraws
+- Install APK files
 - Hidden files toggle, three text sizes
 
 **Books**
@@ -47,7 +52,7 @@ other way round: every screen is a still page, drawn once.
 
 **Calibre**
 - **Calibre library:** browse the library of a Calibre content server page by page, search it,
-  and download books straight into the current folder
+  and download books straight into the current folder; optional covers
 - **Calibre wireless connection:** the reader shows up in Calibre as a wireless device, so
   "Send to device" works, Calibre knows which books are on the reader and can remove them.
   Only books Calibre itself sent are ever replaced or deleted.
@@ -61,7 +66,7 @@ other way round: every screen is a still page, drawn once.
 
 **Screen care**
 - A manual "Refresh screen" action, and an optional automatic full refresh every few page turns
-  to clear ghosting
+  to clear ghosting. On Onyx Boox this is the device's own full refresh; elsewhere a short black flash.
 
 ## Privacy
 
@@ -99,7 +104,7 @@ window itself (it is tested against Calibre's own device driver), and
 devices other than the Boox Page. Please [report](https://github.com/AveyBD/PaperFiles/issues)
 what you find on your reader.
 
-What is planned next (bookmarks, search, native Boox refresh modes) is in the
+What is planned next (browsing inside archives, network shares, a first release) is in the
 [roadmap](docs/ROADMAP.md).
 
 ## Contributing

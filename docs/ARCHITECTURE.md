@@ -9,7 +9,12 @@ com.dhiye.paperfiles
 │   ├── PagedListView.kt     draws one page of file rows straight onto the canvas
 │   ├── TransferActivity.kt  Wi-Fi transfer screen (address, PIN, status)
 │   ├── StorageActivity.kt   storage usage screen
-│   └── UsageListView.kt     custom-drawn paged rows with size bars
+│   ├── UsageListView.kt     custom-drawn paged rows with size bars
+│   ├── SearchActivity.kt    search screen (+ SearchListView)
+│   ├── PlacesActivity.kt    bookmarks and recent files (+ PlacesListView)
+│   ├── JumpDialog.kt        jump to a page or first letter (+ JumpIndex, pure logic)
+│   ├── CalibreLibraryActivity.kt, BookListView.kt, CalibreCovers.kt
+│   └── CalibreDeviceActivity.kt
 ├── fs/
 │   ├── FileItem.kt          one folder entry; size/date are read lazily
 │   ├── Sorting.kt           SortBy + comparator (folders first, natural name order)
@@ -18,14 +23,16 @@ com.dhiye.paperfiles
 │   ├── Archives.kt          zip, tar, gzip extraction and zip creation
 │   ├── Thumbnails.kt        cover extraction, e-ink dithering, memory + disk cache
 │   ├── DiskUsage.kt         one-pass folder size tree for the storage screen
+│   ├── FileSearch.kt        cancellable name search over a folder tree
 │   └── FileShareProvider.kt content:// URIs for opening files in other apps
 ├── net/
 │   ├── TransferServer.kt    small HTTP server for Wi-Fi transfer
 │   ├── CalibreClient.kt     Calibre content server client (JSON API, Digest/Basic sign-in)
 │   └── CalibreDevice.kt     Calibre "wireless device" protocol engine
-├── eink/Eink.kt             full-screen refresh (vendor APIs can be added here)
+├── eink/Eink.kt             full refresh: Onyx native call by reflection, black flash elsewhere
 └── util/
     ├── Prefs.kt             SharedPreferences wrapper
+    ├── Places.kt            bookmarks and recent files store
     └── Locales.kt           in-app language override
 ```
 
@@ -127,3 +134,16 @@ is open. Paths sent by Calibre are treated as hostile and cleaned so they stay i
 destination folder. A JSON index in the app's private storage records which files Calibre sent;
 only those files are ever replaced, deleted or sent back. Neither class imports Android code,
 so both are tested on a desktop JVM, `CalibreDevice` against Calibre's real driver.
+
+## Coming back to the app
+
+On resume `MainActivity` compares a cheap stamp of the current folder (its modification time, the
+number of visible names and a hash of them) with the one taken at the last listing, on the
+background thread. It reloads only when they differ, so returning from a reader never redraws an
+unchanged list.
+
+## Onyx refresh
+
+Onyx firmware adds `View.refreshScreen(int)` and allows apps to call it. `Eink` looks it up by
+reflection only when the manufacturer is ONYX and uses mode 98 (GC16, full). Anything else, or
+any failure, falls back to the black flash. No hidden-API bypass is used.

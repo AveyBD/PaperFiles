@@ -17,18 +17,19 @@
 - [ ] First GitHub release
 
 ## 0.2 — reader comforts
-- [ ] Bookmarked folders and recent files
-- [ ] Search inside the current folder tree
-- [ ] Show changes made by other apps when coming back to PaperFiles
-- [ ] Onyx Boox native refresh modes
-- [ ] Install APK files
-- [ ] Jump to a page / jump by first letter in long folders
+- [x] Bookmarked folders and recent files
+- [x] Search inside the current folder tree
+- [x] Show changes made by other apps when coming back to PaperFiles
+- [x] Onyx Boox native full refresh
+- [ ] Onyx Boox fast update mode for page turns (needs someone watching the panel)
+- [x] Install APK files
+- [x] Jump to a page / jump by first letter in long folders
 
 ## 0.3 — getting books onto the device
 These use the network permission, only on the local network and only when the user starts it.
 - [x] Calibre: browse a Calibre content server and download books
 - [x] Calibre wireless device connection ("Connect/share → wireless device")
-- [ ] Calibre: cover thumbnails in the library list
+- [x] Calibre: cover thumbnails in the library list
 
 ## Later
 - [ ] Browse inside zip / epub without extracting
