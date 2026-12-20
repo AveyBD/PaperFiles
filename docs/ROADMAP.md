@@ -26,8 +26,9 @@
 
 ## 0.3 — getting books onto the device
 These use the network permission, only on the local network and only when the user starts it.
-- [ ] Calibre: browse a Calibre content server (OPDS) and download books
-- [ ] Calibre wireless device connection ("Connect/share → wireless device")
+- [x] Calibre: browse a Calibre content server and download books
+- [x] Calibre wireless device connection ("Connect/share → wireless device")
+- [ ] Calibre: cover thumbnails in the library list
 
 ## Later
 - [ ] Browse inside zip / epub without extracting

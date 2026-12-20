@@ -19,7 +19,10 @@ com.dhiye.paperfiles
 │   ├── Thumbnails.kt        cover extraction, e-ink dithering, memory + disk cache
 │   ├── DiskUsage.kt         one-pass folder size tree for the storage screen
 │   └── FileShareProvider.kt content:// URIs for opening files in other apps
-├── net/TransferServer.kt    small HTTP server for Wi-Fi transfer (no Android imports)
+├── net/
+│   ├── TransferServer.kt    small HTTP server for Wi-Fi transfer
+│   ├── CalibreClient.kt     Calibre content server client (JSON API, Digest/Basic sign-in)
+│   └── CalibreDevice.kt     Calibre "wireless device" protocol engine
 ├── eink/Eink.kt             full-screen refresh (vendor APIs can be added here)
 └── util/
     ├── Prefs.kt             SharedPreferences wrapper
@@ -111,3 +114,16 @@ streamed to a temporary file and renamed when complete; existing files are never
 
 `Thumbnails` loads all covers of a page on one background thread and reports back once, so a
 page costs at most one extra screen refresh. Results (including failures) are cached on disk.
+
+## Calibre
+
+`CalibreClient` talks to the content server's `/ajax` JSON API. It fetches the ids of a whole
+search result once and the details only for the page on screen. `CalibreLibraryActivity` and
+`BookListView` show it.
+
+`CalibreDevice` speaks the protocol of Calibre's "smart device app" driver: it finds Calibre by
+UDP broadcast, connects by TCP and then answers Calibre's requests while `CalibreDeviceActivity`
+is open. Paths sent by Calibre are treated as hostile and cleaned so they stay inside the
+destination folder. A JSON index in the app's private storage records which files Calibre sent;
+only those files are ever replaced, deleted or sent back. Neither class imports Android code,
+so both are tested on a desktop JVM, `CalibreDevice` against Calibre's real driver.

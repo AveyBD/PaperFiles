@@ -45,6 +45,13 @@ other way round: every screen is a still page, drawn once.
 - Turn it on, open the address shown on the reader in any browser on the same network, enter
   the PIN, and drag books across. No cable, no account, no cloud.
 
+**Calibre**
+- **Calibre library:** browse the library of a Calibre content server page by page, search it,
+  and download books straight into the current folder
+- **Calibre wireless connection:** the reader shows up in Calibre as a wireless device, so
+  "Send to device" works, Calibre knows which books are on the reader and can remove them.
+  Only books Calibre itself sent are ever replaced or deleted.
+
 **Storage usage**
 - See how full each volume is and which folders take the space; tap to drill down
 
@@ -58,9 +65,9 @@ other way round: every screen is a still page, drawn once.
 
 ## Privacy
 
-No ads, no analytics, no accounts. The network permission exists only for Wi-Fi transfer: a small
-web server on your local network that runs only while you keep that screen open, protected by a
-PIN. PaperFiles never contacts the internet.
+No ads, no analytics, no accounts. The network permission is used only by Wi-Fi transfer and
+the two Calibre screens, only on your local network, and only while you keep that screen open.
+Wi-Fi transfer is protected by a PIN. PaperFiles never contacts the internet.
 
 ## Install
 
@@ -87,11 +94,12 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ## Status
 
 PaperFiles is new. Day-to-day features are tested on an Onyx Boox Page (Android 11).
-Not yet tested on a real device: SD cards and USB drives, and
+Not yet tested: SD cards and USB drives, the Calibre wireless connection with the Calibre
+window itself (it is tested against Calibre's own device driver), and
 devices other than the Boox Page. Please [report](https://github.com/AveyBD/PaperFiles/issues)
 what you find on your reader.
 
-What is planned next (bookmarks, search, Calibre, native Boox refresh modes) is in the
+What is planned next (bookmarks, search, native Boox refresh modes) is in the
 [roadmap](docs/ROADMAP.md).
 
 ## Contributing
